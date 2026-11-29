@@ -13,7 +13,7 @@ export async function POST(request) {
   const { user, session } = auth;
   const password = body.get('newPassword');
   const options = { user, csrf: session.csrf, path: '/console/settings' };
-  if (typeof password !== 'string' || password.length < 12 || password.length > 1024) return htmlResponse(settingsContent({ user, csrf: session.csrf, error: 'New password must contain at least 12 characters.' }), 'Settings', 400, options);
+  if (typeof password !== 'string' || password.length < 6 || password.length > 1024) return htmlResponse(settingsContent({ user, csrf: session.csrf, error: 'New password must contain at least 6 characters.' }), 'Settings', 400, options);
   if (password !== body.get('confirmPassword')) return htmlResponse(settingsContent({ user, csrf: session.csrf, error: 'New passwords do not match.' }), 'Settings', 400, options);
   if (user.passwordHash && (typeof body.get('currentPassword') !== 'string' || !await verifyPassword(body.get('currentPassword'), user.passwordSalt, user.passwordHash))) return htmlResponse(settingsContent({ user, csrf: session.csrf, error: 'Current password is incorrect.' }), 'Settings', 400, options);
   const passwordRecord = await hashPassword(password);
