@@ -10,5 +10,5 @@ export function planDailyLimit(plan) {
 
 export function isSubscriptionActive(billing, now = Date.now()) {
   if (!['active', 'trialing'].includes(billing?.status)) return false;
-  return !billing.currentPeriodEnd || Date.parse(billing.currentPeriodEnd) > now;
+  return Boolean(billing.currentPeriodEnd && Date.parse(billing.currentPeriodEnd) > now);
 }
