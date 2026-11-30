@@ -24,7 +24,7 @@ export async function POST(request) {
   const email = normalizeEmail(body.get('email'));
   const password = body.get('password');
   const valid = displayName && displayName.length <= 80 && validEmail(email)
-    && typeof password === 'string' && password.length >= 12 && password.length <= 1024
+    && typeof password === 'string' && password.length >= 6 && password.length <= 1024
     && password === body.get('confirmPassword');
 
   if (!valid) return formRedirect(request, '/register?error=invalid');
