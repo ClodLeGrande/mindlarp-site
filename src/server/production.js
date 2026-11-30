@@ -43,15 +43,26 @@ export function validateProductionConfig(env = process.env) {
       errors.push(`${provider}_CLIENT_ID and ${provider}_CLIENT_SECRET must be configured together.`);
     }
   }
-  const stripeValues = ['STRIPE_SECRET_KEY', 'STRIPE_PRICE_ID', 'STRIPE_WEBHOOK_SECRET'];
-  if (stripeValues.some((key) => env[key]) && stripeValues.some((key) => !env[key])) {
-    errors.push('STRIPE_SECRET_KEY, STRIPE_PRICE_ID, and STRIPE_WEBHOOK_SECRET must be configured together.');
+  const plategaConfigured = Boolean(env.PLATEGA_MERCHANT_ID && env.PLATEGA_SECRET);
+  if (Boolean(env.PLATEGA_MERCHANT_ID) !== Boolean(env.PLATEGA_SECRET)) {
+    errors.push('PLATEGA_MERCHANT_ID and PLATEGA_SECRET must be configured together.');
+  }
+  const plategaMethod = Number(env.PLATEGA_PAYMENT_METHOD || 11);
+  if (env.PLATEGA_PAYMENT_METHOD && ![2, 11, 12, 14].includes(plategaMethod)) {
+    errors.push('PLATEGA_PAYMENT_METHOD must be one of 2 (SBP QR), 11 (bank card), 12 (international card), or 14 (SberPay).');
+  }
+  const rollyPayConfigured = Boolean(env.ROLLYPAY_API_KEY && env.ROLLYPAY_SIGNING_SECRET);
+  if (Boolean(env.ROLLYPAY_API_KEY) !== Boolean(env.ROLLYPAY_SIGNING_SECRET)) {
+    errors.push('ROLLYPAY_API_KEY and ROLLYPAY_SIGNING_SECRET must be configured together.');
+  }
+  const rollyPayMethod = env.ROLLYPAY_PAYMENT_METHOD || 'card';
+  if (!['sbp', 'card', 'intl_card'].includes(rollyPayMethod)) {
+    errors.push('ROLLYPAY_PAYMENT_METHOD must be sbp, card, or intl_card.');
+  }
+  if (env.MINDLARP_UPSTREAM_URL && env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true' && !plategaConfigured && !rollyPayConfigured) {
+    errors.push('Configure Platega or RollyPay payment credentials before requiring paid subscription entitlements.');
   }
   for (const plan of ['PRO', 'PLUS', 'STUDIO']) {
-    const link = env[`STRIPE_PAYMENT_LINK_${plan}`];
-    if (link && (!validUrl(link) || new URL(link).protocol !== 'https:')) {
-      errors.push(`STRIPE_PAYMENT_LINK_${plan} must be an absolute HTTPS URL (a Stripe payment link).`);
-    }
     const limit = env[`INFERENCE_DAILY_REQUEST_LIMIT_${plan}`];
     if (limit && (!Number.isInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 100000)) {
       errors.push(`INFERENCE_DAILY_REQUEST_LIMIT_${plan} must be an integer between 1 and 100000.`);
