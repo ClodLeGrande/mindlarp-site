@@ -3733,3 +3733,47 @@ dl {
     animation: none !important;
   }
 }
+
+
+/* Payment provider checkout */
+.payment-provider-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+.payment-provider-form .checkbox-label {
+  align-items: flex-start;
+  font-size: 0.78rem;
+}
+.payment-provider-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.payment-method-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.payment-method-grid article {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #333);
+  border-radius: 0.75rem;
+  background: var(--surface, #111);
+}
+.payment-method-grid article span {
+  color: var(--muted, #999);
+  font-size: 0.8rem;
+}
+.billing-active-note {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #333);
+  border-radius: 0.75rem;
+}
+.billing-active-note p {
+  margin: 0.4rem 0 0;
+  color: var(--muted, #999);
+}
