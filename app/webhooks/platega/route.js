@@ -1,4 +1,8 @@
-import { activatePaidPlan, decodePaymentPayload, verifyPlategaCallback } from '@/src/server/payments.js';
+import {
+  activatePaidPlan,
+  decodePaymentPayload,
+  verifyPlategaCallback,
+} from '@/src/server/payments.js';
 import { json, readBody } from '@/src/server/responses.js';
 
 export const runtime = 'nodejs';
@@ -6,7 +10,8 @@ export const runtime = 'nodejs';
 export async function POST(request) {
   const { text: rawBody, error } = await readBody(request, 131072);
   if (error) return error;
-  if (!await verifyPlategaCallback(request, rawBody)) return json({ error: 'Invalid Platega callback credentials.' }, 401);
+  if (!(await verifyPlategaCallback(request, rawBody)))
+    return json({ error: 'Invalid Platega callback credentials.' }, 401);
 
   let event;
   try {
@@ -27,5 +32,7 @@ export async function POST(request) {
     amount: event.amount,
     currency: event.currency,
   });
-  return activated ? json({ received: true }) : json({ error: 'Payment did not match a valid plan.' }, 400);
+  return activated
+    ? json({ received: true })
+    : json({ error: 'Payment did not match a valid plan.' }, 400);
 }

@@ -23,9 +23,14 @@ export async function POST(request) {
   const displayName = String(body.get('displayName') || '').trim();
   const email = normalizeEmail(body.get('email'));
   const password = body.get('password');
-  const valid = displayName && displayName.length <= 80 && validEmail(email)
-    && typeof password === 'string' && password.length >= 6 && password.length <= 1024
-    && password === body.get('confirmPassword');
+  const valid =
+    displayName &&
+    displayName.length <= 80 &&
+    validEmail(email) &&
+    typeof password === 'string' &&
+    password.length >= 6 &&
+    password.length <= 1024 &&
+    password === body.get('confirmPassword');
 
   if (!valid) return formRedirect(request, '/register?error=invalid');
   if (body.get('consent') !== 'accepted') return formRedirect(request, '/register?error=consent');
@@ -33,7 +38,12 @@ export async function POST(request) {
   const store = await getStore();
   if (!store.data.users.length) return formRedirect(request, '/setup');
 
-  const user = await createPasswordUser({ displayName, email, password, requireExistingUser: true });
+  const user = await createPasswordUser({
+    displayName,
+    email,
+    password,
+    requireExistingUser: true,
+  });
   if (!user) return formRedirect(request, '/register?error=exists');
 
   const session = await createSession(user.id);

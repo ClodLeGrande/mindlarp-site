@@ -1,4 +1,8 @@
-import { activatePaidPlan, decodePaymentPayload, verifyRollyPayCallback } from '@/src/server/payments.js';
+import {
+  activatePaidPlan,
+  decodePaymentPayload,
+  verifyRollyPayCallback,
+} from '@/src/server/payments.js';
 import { json, readBody } from '@/src/server/responses.js';
 
 export const runtime = 'nodejs';
@@ -20,7 +24,8 @@ export async function POST(request) {
   } catch {
     return json({ error: 'Invalid callback body.' }, 400);
   }
-  if (event.event_type !== 'payment.paid' || event.status !== 'paid') return json({ received: true });
+  if (event.event_type !== 'payment.paid' || event.status !== 'paid')
+    return json({ received: true });
   if (event.test === true) return json({ received: true });
 
   const encoded = String(event.order_id || '').replace(/^ml_/, '');
@@ -37,5 +42,7 @@ export async function POST(request) {
     currency: event.currency || 'RUB',
     test: event.test === true,
   });
-  return activated ? json({ received: true }) : json({ error: 'Payment did not match a valid plan.' }, 400);
+  return activated
+    ? json({ received: true })
+    : json({ error: 'Payment did not match a valid plan.' }, 400);
 }

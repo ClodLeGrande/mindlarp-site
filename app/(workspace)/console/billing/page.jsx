@@ -8,5 +8,10 @@ export const dynamic = 'force-dynamic';
 
 export default async function Page() {
   const { user, session } = await requireUser();
-  return billingPage({ user, csrf: session.csrf, configured: billingConfigured(), paymentProviders: paymentProviderStatus() });
+  return billingPage({
+    user,
+    csrf: session.csrf,
+    configured: billingConfigured(),
+    paymentProviders: paymentProviderStatus(),
+  });
 }

@@ -43,7 +43,9 @@ export function isSubscriptionActive(billing, now = Date.now()) {
 
 export async function createCheckout({ provider, user, plan, origin }) {
   const orderId = randomUUID();
-  const payload = Buffer.from(JSON.stringify({ userId: user.id, planId: plan.id, orderId })).toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({ userId: user.id, planId: plan.id, orderId }),
+  ).toString('base64url');
   const publicOrigin = (process.env.PUBLIC_URL || origin).replace(/\/$/, '');
   const successUrl = `${publicOrigin}/console/billing?payment=success`;
   const cancelUrl = `${publicOrigin}/console/billing?payment=cancelled`;
@@ -52,10 +54,15 @@ export async function createCheckout({ provider, user, plan, origin }) {
     const merchantId = process.env.PLATEGA_MERCHANT_ID;
     const secret = process.env.PLATEGA_SECRET;
     const method = Number(process.env.PLATEGA_PAYMENT_METHOD || '11');
-    if (!merchantId || !secret || !plategaMethods.has(method)) throw new Error('Platega is not configured for an allowed payment method.');
+    if (!merchantId || !secret || !plategaMethods.has(method))
+      throw new Error('Platega is not configured for an allowed payment method.');
     const response = await fetch('https://app.platega.io/transaction/process', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-MerchantId': merchantId, 'X-Secret': secret },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-MerchantId': merchantId,
+        'X-Secret': secret,
+      },
       body: JSON.stringify({
         paymentMethod: method,
         paymentDetails: { amount: plan.rubPrice, currency: 'RUB' },
@@ -69,14 +76,16 @@ export async function createCheckout({ provider, user, plan, origin }) {
     });
     const data = await response.json().catch(() => ({}));
     const url = safeCheckoutUrl(data.redirect, 'platega');
-    if (!response.ok || !url || !data.transactionId) throw new Error('Platega did not create a valid checkout session.');
+    if (!response.ok || !url || !data.transactionId)
+      throw new Error('Platega did not create a valid checkout session.');
     return { provider, paymentId: data.transactionId, url };
   }
 
   if (provider === 'rollypay') {
     const apiKey = process.env.ROLLYPAY_API_KEY;
     const method = process.env.ROLLYPAY_PAYMENT_METHOD || 'card';
-    if (!apiKey || !rollyPayMethods.has(method)) throw new Error('RollyPay is not configured for an allowed payment method.');
+    if (!apiKey || !rollyPayMethods.has(method))
+      throw new Error('RollyPay is not configured for an allowed payment method.');
     const response = await fetch('https://rollypay.io/api/v1/payments', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, 'X-Nonce': randomUUID() },
@@ -94,7 +103,8 @@ export async function createCheckout({ provider, user, plan, origin }) {
     });
     const data = await response.json().catch(() => ({}));
     const url = safeCheckoutUrl(data.pay_url, 'rollypay');
-    if (!response.ok || !url || !data.payment_id) throw new Error('RollyPay did not create a valid checkout session.');
+    if (!response.ok || !url || !data.payment_id)
+      throw new Error('RollyPay did not create a valid checkout session.');
     return { provider, paymentId: data.payment_id, url };
   }
 
@@ -102,8 +112,10 @@ export async function createCheckout({ provider, user, plan, origin }) {
 }
 
 export async function verifyPlategaCallback(request, rawBody) {
-  return equalSecret(request.headers.get('x-merchantid'), process.env.PLATEGA_MERCHANT_ID)
-    && equalSecret(request.headers.get('x-secret'), process.env.PLATEGA_SECRET);
+  return (
+    equalSecret(request.headers.get('x-merchantid'), process.env.PLATEGA_MERCHANT_ID) &&
+    equalSecret(request.headers.get('x-secret'), process.env.PLATEGA_SECRET)
+  );
 }
 
 export function verifyRollyPayCallback(rawBody, timestamp, signature, secret, now = Date.now()) {
@@ -117,24 +129,43 @@ export function verifyRollyPayCallback(rawBody, timestamp, signature, secret, no
 export function decodePaymentPayload(value) {
   try {
     const decoded = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
-    if (typeof decoded.userId !== 'string' || typeof decoded.planId !== 'string' || typeof decoded.orderId !== 'string') return null;
+    if (
+      typeof decoded.userId !== 'string' ||
+      typeof decoded.planId !== 'string' ||
+      typeof decoded.orderId !== 'string'
+    )
+      return null;
     return decoded;
   } catch {
     return null;
   }
 }
 
-export async function activatePaidPlan({ provider, paymentId, eventId, userId, planId, amount, currency, test = false }) {
+export async function activatePaidPlan({
+  provider,
+  paymentId,
+  eventId,
+  userId,
+  planId,
+  amount,
+  currency,
+  test = false,
+}) {
   if (test || currency !== 'RUB' || !paymentId || !eventId) return false;
-  const plan = plans.find((item) => item.id === planId);
-  if (!plan || !Number.isFinite(Number(amount)) || Math.round(Number(amount) * 100) !== plan.rubPrice * 100) return false;
+  const plan = plans.find(item => item.id === planId);
+  if (
+    !plan ||
+    !Number.isFinite(Number(amount)) ||
+    Math.round(Number(amount) * 100) !== plan.rubPrice * 100
+  )
+    return false;
   const store = await getStore();
-  const user = store.data.users.find((item) => item.id === userId);
+  const user = store.data.users.find(item => item.id === userId);
   if (!user) return false;
   const eventKey = `${provider}:${eventId}`;
   let activated = false;
-  await store.update((data) => {
-    const stored = data.users.find((item) => item.id === userId);
+  await store.update(data => {
+    const stored = data.users.find(item => item.id === userId);
     if (!stored) return;
     const billing = stored.billing || {};
     const processed = billing.processedPaymentEvents || [];

@@ -70,40 +70,40 @@ The production server defaults to port `3000`; set `PORT=5173` to keep the devel
 
 Next.js loads configuration from `.env`. The migration commands also read `.env` when present. Never commit `.env` or real credentials; `.env.example` contains local development values and empty production placeholders.
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `NODE_ENV` | No | Use `production` to enable secure session cookies. |
-| `HOST` | No | Listen address; defaults to `0.0.0.0`. |
-| `PORT` | No | HTTP port; development default is `5173`. |
-| `PUBLIC_URL` | Production | Public origin without a trailing slash. Used for OAuth callbacks, reset links, canonical URLs, and payment redirects. |
-| `CHAT_URL` | No | Absolute HTTP(S) URL of your external chat interface. When set, the console sidebar shows a Chat link to it and public “Start chat” buttons point there; otherwise those buttons lead to the console. |
-| Ruble plan prices | No | Fixed RUB prices for Pro, Plus, and Studio are defined alongside the plans in `src/content.js`. |
-| `DATABASE_URL` | For PostgreSQL | Application PostgreSQL connection. When set, it takes precedence over JSON storage. Use a pooler for hosted Supabase. |
-| `DIRECT_URL` | Recommended | Direct PostgreSQL connection used by migration and import commands. Falls back to `DATABASE_URL`. |
-| `DATABASE_POOL_SIZE` | No | Maximum PostgreSQL connections per Node.js process; defaults to `10`. Multiply it by the replica count when sizing PostgreSQL. |
-| `DATABASE_QUERY_TIMEOUT`, `DATABASE_STATEMENT_TIMEOUT`, `DATABASE_LOCK_TIMEOUT` | No | Millisecond limits; default to `15000`, `15000`, and `5000`. Use larger migration-role values only when a schema change requires them. |
-| `DATABASE_SSL` | No | Set `true` when the server requires TLS. Local Docker does not require it. |
-| `DATABASE_SSL_REJECT_UNAUTHORIZED` | No | Defaults to `true`; disabling certificate verification is rejected by production validation. |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | No | Local Docker database settings; defaults are development-only `postgres` values. |
-| `POSTGRES_PORT` | No | Local host port; defaults to `54322`. |
-| `DATA_FILE` | JSON fallback | JSON path when `DATABASE_URL` is empty; defaults to `./data/mindlarp.json`. |
-| `SUPABASE_URL` | Future integration | Supabase project URL, reserved for server-side integration. |
-| `SUPABASE_PUBLISHABLE_KEY` | Future integration | Publishable key for a future explicitly designed browser integration; currently unused. |
-| `SUPABASE_SECRET_KEY` | Future integration | Secret key for server-side Supabase APIs; never expose it to the browser. |
-| `MINDLARP_UPSTREAM_URL` | For inference | OpenAI-compatible base URL, for example `https://provider.example/v1`. External production endpoints must use HTTPS. |
-| `MINDLARP_UPSTREAM_KEY` | If required | Bearer token sent to the inference provider. |
-| `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION` | No | Explicit development/private-deployment bypass for subscription checks. In production, either leave this unset and configure Platega.io or RollyPay, or set it deliberately for a trusted non-billing deployment. |
-| `INFERENCE_DAILY_REQUEST_LIMIT` | For production inference | Positive account-level daily request quota shared across API keys; production validation requires it whenever inference is enabled. |
-| `ALLOW_HTTP_UPSTREAM` | No | Explicitly allow a non-local HTTP upstream only on a trusted private network. HTTPS is required otherwise. |
-| `GOOGLE_CLIENT_ID` | For Google login | Google OAuth client ID. |
-| `GOOGLE_CLIENT_SECRET` | For Google login | Google OAuth client secret. |
-| `GITHUB_CLIENT_ID` | For GitHub login | GitHub OAuth client ID. |
-| `GITHUB_CLIENT_SECRET` | For GitHub login | GitHub OAuth client secret. |
-| `DISCORD_CLIENT_ID` | For Discord login | Discord OAuth2 application client ID. |
-| `DISCORD_CLIENT_SECRET` | For Discord login | Discord OAuth2 application client secret. |
-| `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET` | Optional billing | Platega merchant credentials. |
-| `ROLLYPAY_API_KEY`, `ROLLYPAY_SIGNING_SECRET` | Optional billing | RollyPay API key and webhook signing secret. |
-| `SMTP_*` | Reserved | SMTP settings are reserved for future account-recovery delivery; password registration and sign-in do not send confirmation emails. |
+| Variable                                                                        | Required                 | Description                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                                      | No                       | Use `production` to enable secure session cookies.                                                                                                                                                                |
+| `HOST`                                                                          | No                       | Listen address; defaults to `0.0.0.0`.                                                                                                                                                                            |
+| `PORT`                                                                          | No                       | HTTP port; development default is `5173`.                                                                                                                                                                         |
+| `PUBLIC_URL`                                                                    | Production               | Public origin without a trailing slash. Used for OAuth callbacks, reset links, canonical URLs, and payment redirects.                                                                                             |
+| `CHAT_URL`                                                                      | No                       | Absolute HTTP(S) URL of your external chat interface. When set, the console sidebar shows a Chat link to it and public “Start chat” buttons point there; otherwise those buttons lead to the console.             |
+| Ruble plan prices                                                               | No                       | Fixed RUB prices for Pro, Plus, and Studio are defined alongside the plans in `src/content.js`.                                                                                                                   |
+| `DATABASE_URL`                                                                  | For PostgreSQL           | Application PostgreSQL connection. When set, it takes precedence over JSON storage. Use a pooler for hosted Supabase.                                                                                             |
+| `DIRECT_URL`                                                                    | Recommended              | Direct PostgreSQL connection used by migration and import commands. Falls back to `DATABASE_URL`.                                                                                                                 |
+| `DATABASE_POOL_SIZE`                                                            | No                       | Maximum PostgreSQL connections per Node.js process; defaults to `10`. Multiply it by the replica count when sizing PostgreSQL.                                                                                    |
+| `DATABASE_QUERY_TIMEOUT`, `DATABASE_STATEMENT_TIMEOUT`, `DATABASE_LOCK_TIMEOUT` | No                       | Millisecond limits; default to `15000`, `15000`, and `5000`. Use larger migration-role values only when a schema change requires them.                                                                            |
+| `DATABASE_SSL`                                                                  | No                       | Set `true` when the server requires TLS. Local Docker does not require it.                                                                                                                                        |
+| `DATABASE_SSL_REJECT_UNAUTHORIZED`                                              | No                       | Defaults to `true`; disabling certificate verification is rejected by production validation.                                                                                                                      |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`                             | No                       | Local Docker database settings; defaults are development-only `postgres` values.                                                                                                                                  |
+| `POSTGRES_PORT`                                                                 | No                       | Local host port; defaults to `54322`.                                                                                                                                                                             |
+| `DATA_FILE`                                                                     | JSON fallback            | JSON path when `DATABASE_URL` is empty; defaults to `./data/mindlarp.json`.                                                                                                                                       |
+| `SUPABASE_URL`                                                                  | Future integration       | Supabase project URL, reserved for server-side integration.                                                                                                                                                       |
+| `SUPABASE_PUBLISHABLE_KEY`                                                      | Future integration       | Publishable key for a future explicitly designed browser integration; currently unused.                                                                                                                           |
+| `SUPABASE_SECRET_KEY`                                                           | Future integration       | Secret key for server-side Supabase APIs; never expose it to the browser.                                                                                                                                         |
+| `MINDLARP_UPSTREAM_URL`                                                         | For inference            | OpenAI-compatible base URL, for example `https://provider.example/v1`. External production endpoints must use HTTPS.                                                                                              |
+| `MINDLARP_UPSTREAM_KEY`                                                         | If required              | Bearer token sent to the inference provider.                                                                                                                                                                      |
+| `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION`                                          | No                       | Explicit development/private-deployment bypass for subscription checks. In production, either leave this unset and configure Platega.io or RollyPay, or set it deliberately for a trusted non-billing deployment. |
+| `INFERENCE_DAILY_REQUEST_LIMIT`                                                 | For production inference | Positive account-level daily request quota shared across API keys; production validation requires it whenever inference is enabled.                                                                               |
+| `ALLOW_HTTP_UPSTREAM`                                                           | No                       | Explicitly allow a non-local HTTP upstream only on a trusted private network. HTTPS is required otherwise.                                                                                                        |
+| `GOOGLE_CLIENT_ID`                                                              | For Google login         | Google OAuth client ID.                                                                                                                                                                                           |
+| `GOOGLE_CLIENT_SECRET`                                                          | For Google login         | Google OAuth client secret.                                                                                                                                                                                       |
+| `GITHUB_CLIENT_ID`                                                              | For GitHub login         | GitHub OAuth client ID.                                                                                                                                                                                           |
+| `GITHUB_CLIENT_SECRET`                                                          | For GitHub login         | GitHub OAuth client secret.                                                                                                                                                                                       |
+| `DISCORD_CLIENT_ID`                                                             | For Discord login        | Discord OAuth2 application client ID.                                                                                                                                                                             |
+| `DISCORD_CLIENT_SECRET`                                                         | For Discord login        | Discord OAuth2 application client secret.                                                                                                                                                                         |
+| `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`                                         | Optional billing         | Platega merchant credentials.                                                                                                                                                                                     |
+| `ROLLYPAY_API_KEY`, `ROLLYPAY_SIGNING_SECRET`                                   | Optional billing         | RollyPay API key and webhook signing secret.                                                                                                                                                                      |
+| `SMTP_*`                                                                        | Reserved                 | SMTP settings are reserved for future account-recovery delivery; password registration and sign-in do not send confirmation emails.                                                                               |
 
 Do not expose server environment values in browser JavaScript. Console API keys authenticate MindLarp users; `MINDLARP_UPSTREAM_KEY` authenticates this server with its inference provider.
 
@@ -199,6 +199,7 @@ Both integrations create a hosted checkout and validate payment callbacks before
 Each successful payment grants 30 days of access. Automatic recurring renewal is not enabled; customers renew manually in Console → Billing. AliPay and WeChat Pay are not listed as supported methods in the current public Platega or RollyPay API docs, so they remain unavailable until the merchant provider confirms support and supplies the method-specific configuration.
 
 Current provider API documentation:
+
 - Platega: https://docs.platega.io/
 - RollyPay: https://docs.rollypay.io/api/overview/
 

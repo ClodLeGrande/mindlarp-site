@@ -18,7 +18,8 @@ export default async function Page({ searchParams }) {
     limit: 'Too many sign-in attempts. Try again later.',
     consent: 'You must accept the Terms of Service and Privacy Policy to continue.',
     oauth: 'Social sign-in could not be completed. Try again.',
-    'account-exists': 'An account with this email already exists. Sign in with its original method or contact support.',
+    'account-exists':
+      'An account with this email already exists. Sign in with its original method or contact support.',
     google: 'Google sign-in is not configured on this server.',
     github: 'GitHub sign-in is not configured on this server.',
     discord: 'Discord sign-in is not configured on this server.',

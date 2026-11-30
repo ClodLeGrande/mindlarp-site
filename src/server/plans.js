@@ -1,7 +1,7 @@
 import { plans } from '../content.js';
 
 export function planForPriceId(planId) {
-  return plans.find((plan) => plan.id === planId) || null;
+  return plans.find(plan => plan.id === planId) || null;
 }
 
 export function planDailyLimit(plan) {
