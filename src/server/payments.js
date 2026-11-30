@@ -41,15 +41,6 @@ export function isSubscriptionActive(billing, now = Date.now()) {
   return !billing.currentPeriodEnd || Date.parse(billing.currentPeriodEnd) > now;
 }
 
-export function planForPriceId(priceId) {
-  if (!priceId) return null;
-  return plans.find((plan) => plan.id === priceId) || null;
-}
-
-export function planDailyLimit(plan) {
-  return Number(process.env[plan.limitEnv] || plan.dailyLimit);
-}
-
 export async function createCheckout({ provider, user, plan, origin }) {
   const orderId = randomUUID();
   const payload = Buffer.from(JSON.stringify({ userId: user.id, planId: plan.id, orderId })).toString('base64url');
