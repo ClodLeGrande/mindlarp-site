@@ -34,7 +34,7 @@ if (originError) return originError;
     displayName.length <= 80 &&
     validEmail(email) &&
     typeof password === 'string' &&
-    password.length >= 12 &&
+    password.length >= 6 &&
     password.length <= 1024 &&
     password === body.get('confirmPassword');
 
