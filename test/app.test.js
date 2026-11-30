@@ -15,7 +15,7 @@ const root = resolve(import.meta.dirname, '..');
 const configurationKeys = [
   'MINDLARP_UPSTREAM_URL', 'MINDLARP_UPSTREAM_KEY', 'GOOGLE_CLIENT_ID',
   'GOOGLE_CLIENT_SECRET', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
-  'STRIPE_SECRET_KEY', 'STRIPE_PRICE_ID', 'STRIPE_WEBHOOK_SECRET',
+  'PLATEGA_MERCHANT_ID', 'PLATEGA_SECRET', 'PLATEGA_PAYMENT_METHOD', 'ROLLYPAY_API_KEY', 'ROLLYPAY_SIGNING_SECRET', 'ROLLYPAY_PAYMENT_METHOD',
   'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_REQUIRE_TLS', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM',
   'ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION', 'INFERENCE_DAILY_REQUEST_LIMIT', 'ALLOW_HTTP_UPSTREAM',
   'OPENWEBUI_URL', 'OPENWEBUI_API_BASE_URL', 'OPENWEBUI_PORT', 'MINDLARP_OPENWEBUI_API_KEY',
@@ -194,7 +194,7 @@ test('public pages, assets, SEO, trust strip, and health work on Next.js', async
   assert.match(await (await fetch(`${origin}/models/larp-1`)).text(), /has not been released yet/);
   const pricingHtml = await (await fetch(`${origin}/pricing`)).text();
   for (const text of ['>Pro<', '>Plus<', '>Studio<', '\\$19', '\\$79', '\\$199']) assert.match(pricingHtml, new RegExp(text));
-  assert.match(pricingHtml, /Payment link coming soon/);
+  assert.match(pricingHtml, /Choose in Console/);
   assert.match(html, /Trusted by 22M\+ developers/);
   const renderedMarkup = html.split('<script type="application/ld+json"')[0];
   assert.equal((renderedMarkup.match(/data-trusted-set/g) || []).length, 3);
@@ -217,7 +217,7 @@ test('owner setup validates input and establishes a persistent session', async (
   assert.equal(response.headers.get('location'), '/setup');
   response = await post(origin, '/actions/auth/setup', { displayName: 'Ada', email: 'bad', password: 'short', confirmPassword: 'short' });
   assert.equal(response.status, 303);
-  assert.match(await (await fetch(`${origin}${response.headers.get('location')}`)).text(), /Passwords must match and contain at least 12 characters/);
+  assert.match(await (await fetch(`${origin}${response.headers.get('location')}`)).text(), /Passwords must match and contain at least 6 characters/);
   const cookie = await setupOwner(origin);
   response = await fetch(`${origin}/console`, { headers: { Cookie: cookie } });
   assert.equal(response.status, 200);
@@ -321,16 +321,20 @@ test('configured upstream completions proxy JSON and streams with usage accounti
   assert.equal(data.usage.find((event) => event.model === 'MindLarp-Larp-1-Code').status, 200);
 });
 
-test('billing setup reports missing Stripe and shows subscription plans', async (t) => {
+test('billing shows Platega and RollyPay and keeps checkout disabled until configured', async (t) => {
   const { origin } = await startApp(t);
   const cookie = await setupOwner(origin);
   const html = await (await fetch(`${origin}/console`, { headers: { Cookie: cookie } })).text();
   const csrf = html.match(/name="csrf" value="([^"]+)"/)[1];
   const billingHtml = await (await fetch(`${origin}/console/billing`, { headers: { Cookie: cookie } })).text();
   for (const text of ['>Pro<', '>Plus<', '>Studio<', '\\$19', '\\$79', '\\$199']) assert.match(billingHtml, new RegExp(text));
-  assert.match(billingHtml, /Payment link coming soon/);
-  assert.equal((await post(origin, '/console/billing/checkout', { csrf }, cookie)).status, 503);
-  assert.equal((await post(origin, '/webhooks/stripe', {})).status, 503);
+  assert.match(billingHtml, /Pay with Platega\.io/);
+  assert.match(billingHtml, /Pay with RollyPay/);
+  assert.match(billingHtml, /AliPay/);
+  assert.match(billingHtml, /WeChat Pay/);
+  assert.equal((await post(origin, '/console/billing/checkout', { csrf, planId: 'pro', provider: 'platega' }, cookie)).status, 400);
+  assert.equal((await post(origin, '/webhooks/platega', {})).status, 401);
+  assert.equal((await post(origin, '/webhooks/rollypay', {})).status, 401);
 });
 
 test('email/password registration and login work without email confirmation while logout works', async (t) => {
@@ -451,7 +455,7 @@ test('registration and payment require accepting the legal documents', async (t)
 
   const billingHtml = await (await fetch(`${origin}/console/billing`, { headers: { Cookie: cookie } })).text();
   assert.match(billingHtml, /name="consent" value="accepted" required/);
-  const configured = await startApp(t, { env: { STRIPE_SECRET_KEY: 'sk_test_mindlarp', STRIPE_PRICE_ID: 'price_test', STRIPE_WEBHOOK_SECRET: 'whsec_mindlarp_test' } });
+  const configured = await startApp(t, { env: { PLATEGA_MERCHANT_ID: 'merchant_test', PLATEGA_SECRET: 'secret_test' } });
   const configuredCookie = await setupOwner(configured.origin);
   const configuredBilling = await (await fetch(`${configured.origin}/console/billing`, { headers: { Cookie: configuredCookie } })).text();
   const csrf = configuredBilling.match(/name="csrf" value="([^"]+)"/)[1];
