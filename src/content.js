@@ -42,8 +42,6 @@ export const plans = [
     tagline: 'For everyday work',
     dailyLimit: 500,
     features: ['Both Larp 1 models', '500 requests per day', '1M context window', 'Chat + API access', 'Standard support'],
-    linkEnv: 'STRIPE_PAYMENT_LINK_PRO',
-    priceEnv: 'STRIPE_PRICE_ID_PRO',
     limitEnv: 'INFERENCE_DAILY_REQUEST_LIMIT_PRO',
   },
   {
@@ -55,8 +53,6 @@ export const plans = [
     dailyLimit: 2500,
     featured: true,
     features: ['Everything in Pro', '2,500 requests per day', 'Priority support', 'Early access to new models'],
-    linkEnv: 'STRIPE_PAYMENT_LINK_PLUS',
-    priceEnv: 'STRIPE_PRICE_ID_PLUS',
     limitEnv: 'INFERENCE_DAILY_REQUEST_LIMIT_PLUS',
   },
   {
@@ -67,8 +63,6 @@ export const plans = [
     tagline: 'For products at scale',
     dailyLimit: 10000,
     features: ['Everything in Plus', '10,000 requests per day', 'Highest daily throughput', 'Dedicated support'],
-    linkEnv: 'STRIPE_PAYMENT_LINK_STUDIO',
-    priceEnv: 'STRIPE_PRICE_ID_STUDIO',
     limitEnv: 'INFERENCE_DAILY_REQUEST_LIMIT_STUDIO',
   },
 ];
