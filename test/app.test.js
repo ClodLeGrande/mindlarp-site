@@ -584,7 +584,7 @@ test('password login is rate limited after repeated failed attempts', async t =>
   assert.equal(data.users.length, 1);
   assert.equal(data.sessions.length, 1);
 });
-test('legal pages serve full RU and EN documents with support contacts and plan appendix', async t => {
+test('legal pages serve current RU and EN documents with support contacts and plan appendix', async t => {
   const { origin } = await startApp(t);
   const pages = {
     '/privacy': ['PRIVACY POLICY', 'Contact Information'],
@@ -597,36 +597,23 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
     assert.equal(response.status, 200, path);
     const html = await response.text();
     for (const text of texts) assert.ok(html.includes(text), `${path}: ${text}`);
-    for (let section = 1; section <= 10; section += 1)
-      assert.ok(
-        html.includes(`<span class="legal-number">${section}.</span>`),
-        `${path}: section ${section}`,
-      );
+    for (let section = 1; section <= 10; section += 1) {
+      assert.ok(html.includes(`<span class="legal-number">${section}.</span>`), `${path}: section ${section}`);
+    }
     assert.ok(!html.includes('Stripe'), path);
     assert.ok(html.includes('MindLarp'), path);
     assert.ok(html.includes('href="mailto:mindlarp.inbox@gmail.com"'), path);
   }
   const privacyRu = await (await fetch(`${origin}/ru/privacy`)).text();
-  assert.ok(
-    privacyRu.includes(
-      'Настоящая Политика конфиденциальности определяет порядок сбора, обработки, хранения и защиты персональных данных',
-    ),
-  );
-  assert.ok(
-    privacyRu.includes(
-      'обратиться в службу поддержки по адресу <a href="mailto:mindlarp.inbox@gmail.com">mindlarp.inbox@gmail.com</a>',
-    ),
-  );
+  assert.ok(privacyRu.includes('Настоящая Политика конфиденциальности определяет порядок сбора, обработки, хранения и защиты персональных данных'));
+  assert.ok(privacyRu.includes('обратиться в службу поддержки по адресу <a href="mailto:mindlarp.inbox@gmail.com">mindlarp.inbox@gmail.com</a>'));
   const privacyEn = await (await fetch(`${origin}/privacy`)).text();
-  assert.ok(
-    privacyEn.includes(
-      'This Privacy Policy defines the procedure for the collection, processing, storage, and protection of personal data',
-    ),
-  );
+  assert.ok(privacyEn.includes('This Privacy Policy defines the procedure for the collection, processing, storage, and protection of personal data'));
   const termsRu = await (await fetch(`${origin}/ru/terms`)).text();
-  assert.ok(
-    termsRu.includes('полное и безоговорочное принятие Заказчиком условий настоящего Договора'),
-  );
+  assert.ok(termsRu.includes('полное и безоговорочное принятие Заказчиком условий настоящего Договора'));
+  assert.ok(termsRu.includes('Успешная оплата предоставляет доступ на 30 дней; автоматическое регулярное списание пока не подключено.'));
+  const termsEn = await (await fetch(`${origin}/terms`)).text();
+  assert.ok(termsEn.includes('Paid plans grant 30 days of access per successful payment; automatic recurring renewal is not currently enabled.'));
   for (const [path, other] of [
     ['/privacy', '/ru/privacy'],
     ['/terms', '/ru/terms'],
@@ -638,25 +625,15 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
   }
   for (const path of ['/terms', '/ru/terms']) {
     const html = await (await fetch(`${origin}${path}`)).text();
-    for (const price of ['<td>$19</td>', '<td>$79</td>', '<td>$199</td>'])
-      assert.ok(html.includes(price), path);
+    for (const price of ['<td>$19</td>', '<td>$79</td>', '<td>$199</td>']) assert.ok(html.includes(price), path);
     assert.match(html, /1[\s\u00A0]600 ₽/);
     assert.match(html, /6[\s\u00A0]600 ₽/);
     assert.match(html, /16[\s\u00A0]400 ₽/);
   }
-  assert.ok((await (await fetch(`${origin}/terms`)).text()).includes('Paid plans grant 30 days of access per successful payment; automatic recurring renewal is not currently enabled.'));
-  assert.ok(
-    (await (await fetch(`${origin}/ru/terms`)).text()).includes('Успешная оплата предоставляет доступ на 30 дней; автоматическое регулярное списание пока не подключено.'),
-  );
   const legal = await (await fetch(`${origin}/legal`)).text();
-  for (const link of [
-    'href="/privacy"',
-    'href="/terms"',
-    'href="/ru/privacy"',
-    'href="/ru/terms"',
-    'mailto:mindlarp.inbox@gmail.com',
-  ])
+  for (const link of ['href="/privacy"', 'href="/terms"', 'href="/ru/privacy"', 'href="/ru/terms"', 'mailto:mindlarp.inbox@gmail.com']) {
     assert.ok(legal.includes(link), link);
+  }
 });
 
 test('plan prices use the published fixed ruble amounts', async t => {
@@ -670,9 +647,7 @@ test('plan prices use the published fixed ruble amounts', async t => {
   const customPricing = await (await fetch(`${custom.origin}/pricing`)).text();
   assert.match(customPricing, /1[\s\u00A0]600 ₽/);
   const cookie = await setupOwner(custom.origin);
-  const billing = await (
-    await fetch(`${custom.origin}/console/billing`, { headers: { Cookie: cookie } })
-  ).text();
+  const billing = await (await fetch(`${custom.origin}/console/billing`, { headers: { Cookie: cookie } })).text();
   assert.match(billing, /1[\s\u00A0]600 ₽/);
 });
 
@@ -680,16 +655,13 @@ test('footer links to legal documents and support on every page', async t => {
   const { origin } = await startApp(t);
   for (const path of ['/', '/pricing', '/privacy', '/ru/terms', '/docs']) {
     const html = await (await fetch(`${origin}${path}`)).text();
-    for (const link of [
-      'href="/privacy">Privacy Policy',
-      'href="/terms">Terms of Service',
-      'href="mailto:mindlarp.inbox@gmail.com">Support',
-    ])
+    for (const link of ['href="/privacy">Privacy Policy', 'href="/terms">Terms of Service', 'href="mailto:mindlarp.inbox@gmail.com">Support']) {
       assert.ok(html.includes(link), `${path}: ${link}`);
+    }
   }
 });
 
-test('registration and payment require accepting the legal documents', async t => {
+test('registration and checkout require accepting the legal documents', async t => {
   const { origin, readData } = await startApp(t);
   const setupHtml = await (await fetch(`${origin}/setup`)).text();
   assert.match(setupHtml, /name="consent" value="accepted" required/);
@@ -702,97 +674,33 @@ test('registration and payment require accepting the legal documents', async t =
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), '/setup?error=consent');
   assert.equal((await readData()).users.length, 0);
-  assert.match(
-    await (await fetch(`${origin}/setup?error=consent`)).text(),
-    /must accept the Terms of Service and Privacy Policy/,
-  );
+  assert.match(await (await fetch(`${origin}/setup?error=consent`)).text(), /must accept the Terms of Service and Privacy Policy/);
 
   const cookie = await setupOwner(origin);
   const registerHtml = await (await fetch(`${origin}/register`)).text();
   assert.match(registerHtml, /name="consent" value="accepted" required/);
-  response = await post(origin, '/auth/google', {});
-  assert.equal(response.status, 303);
-  assert.equal(response.headers.get('location'), '/login?error=consent');
-  response = await post(origin, '/auth/google', { consent: 'accepted' });
-  assert.equal(response.status, 503);
-
-  const billingHtml = await (
-    await fetch(`${origin}/console/billing`, { headers: { Cookie: cookie } })
-  ).text();
-  assert.match(billingHtml, /name="consent" value="accepted" required/);
-  const configured = await startApp(t, {
-    env: { PLATEGA_MERCHANT_ID: 'merchant_test', PLATEGA_SECRET: 'secret_test' },
-  });
-  const configuredCookie = await setupOwner(configured.origin);
-  const configuredBilling = await (
-    await fetch(`${configured.origin}/console/billing`, { headers: { Cookie: configuredCookie } })
-  ).text();
-  const csrf = configuredBilling.match(/name="csrf" value="([^"]+)"/)[1];
-  response = await post(configured.origin, '/console/billing/checkout', { csrf }, configuredCookie);
-  assert.equal(response.status, 400);
-  assert.match(await response.text(), /must accept the Terms of Service and Privacy Policy/);
-});
-));
-  const cookie = await setupOwner(custom.origin);
-  const billing = await (
-    await fetch(`${custom.origin}/console/billing`, { headers: { Cookie: cookie } })
-  ).text();
-  assert.match(billing, /1[\s\u00A0]600 ₽/);
-});
-
-test('footer links to legal documents and support on every page', async t => {
-  const { origin } = await startApp(t);
-  for (const path of ['/', '/pricing', '/privacy', '/ru/terms', '/docs']) {
-    const html = await (await fetch(`${origin}${path}`)).text();
-    for (const link of [
-      'href="/privacy">Privacy Policy',
-      'href="/terms">Terms of Service',
-      'href="mailto:mindlarp.inbox@gmail.com">Support',
-    ])
-      assert.ok(html.includes(link), `${path}: ${link}`);
-  }
-});
-
-test('registration and payment require accepting the legal documents', async t => {
-  const { origin, readData } = await startApp(t);
-  const setupHtml = await (await fetch(`${origin}/setup`)).text();
-  assert.match(setupHtml, /name="consent" value="accepted" required/);
-  let response = await post(origin, '/actions/auth/setup', {
-    displayName: 'Ada',
-    email: 'ada@example.com',
+  response = await post(origin, '/actions/auth/register', {
+    displayName: 'Grace Hopper',
+    email: 'grace@example.com',
     password,
     confirmPassword: password,
   });
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get('location'), '/setup?error=consent');
-  assert.equal((await readData()).users.length, 0);
-  assert.match(
-    await (await fetch(`${origin}/setup?error=consent`)).text(),
-    /must accept the Terms of Service and Privacy Policy/,
-  );
+  assert.equal(response.headers.get('location'), '/register?error=consent');
 
-  const cookie = await setupOwner(origin);
-  const loginHtml = await (await fetch(`${origin}/login`)).text();
-  assert.match(loginHtml, /name="consent" value="accepted" required/);
   response = await post(origin, '/auth/google', {});
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), '/login?error=consent');
   response = await post(origin, '/auth/google', { consent: 'accepted' });
   assert.equal(response.status, 503);
 
-  const billingHtml = await (
-    await fetch(`${origin}/console/billing`, { headers: { Cookie: cookie } })
-  ).text();
+  const billingHtml = await (await fetch(`${origin}/console/billing`, { headers: { Cookie: cookie } })).text();
   assert.match(billingHtml, /name="consent" value="accepted" required/);
-  const configured = await startApp(t, {
-    env: { PLATEGA_MERCHANT_ID: 'merchant_test', PLATEGA_SECRET: 'secret_test' },
-  });
+  const configured = await startApp(t, { env: { PLATEGA_MERCHANT_ID: 'merchant_test', PLATEGA_SECRET: 'secret_test' } });
   const configuredCookie = await setupOwner(configured.origin);
-  const configuredBilling = await (
-    await fetch(`${configured.origin}/console/billing`, { headers: { Cookie: configuredCookie } })
-  ).text();
+  const configuredBilling = await (await fetch(`${configured.origin}/console/billing`, { headers: { Cookie: configuredCookie } })).text();
   const csrf = configuredBilling.match(/name="csrf" value="([^"]+)"/)[1];
-  response = await post(configured.origin, '/console/billing/checkout', { csrf }, configuredCookie);
+  response = await post(configured.origin, '/console/billing/checkout', { csrf, planId: 'pro', provider: 'platega' }, configuredCookie);
   assert.equal(response.status, 400);
   assert.match(await response.text(), /must accept the Terms of Service and Privacy Policy/);
 });
