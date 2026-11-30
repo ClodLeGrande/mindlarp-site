@@ -646,7 +646,7 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
   }
   assert.ok((await (await fetch(`${origin}/terms`)).text()).includes('Paid plans grant 30 days of access per successful payment; automatic recurring renewal is not currently enabled.'));
   assert.ok(
-    (await (await fetch(`${origin}/ru/terms`)).text()).includes('Оплата списывается в USD.'),
+    (await (await fetch(`${origin}/ru/terms`)).text()).includes('Успешная оплата предоставляет доступ на 30 дней; автоматическое регулярное списание пока не подключено.'),
   );
   const legal = await (await fetch(`${origin}/legal`)).text();
   for (const link of [
@@ -659,21 +659,16 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
     assert.ok(legal.includes(link), link);
 });
 
-test('plan prices show indicative ruble amounts from a single configurable rate', async t => {
+test('plan prices use the published fixed ruble amounts', async t => {
   const { origin } = await startApp(t);
   const pricing = await (await fetch(`${origin}/pricing`)).text();
   assert.match(pricing, /\$19<span class="plan-price-rub"> = 1[\s\u00A0]600 ₽<\/span>/);
   assert.match(pricing, /\$79<span class="plan-price-rub"> = 6[\s\u00A0]600 ₽<\/span>/);
   assert.match(pricing, /\$199<span class="plan-price-rub"> = 16[\s\u00A0]400 ₽<\/span>/);
-  assert.ok(
-    pricing.includes(
-      'Charges are billed in USD. The ruble amount is indicative, converted at 90 ₽/$.',
-    ),
-  );
+  assert.ok(pricing.includes('The fixed ruble price is shown alongside USD; the final amount and available payment methods are displayed before payment confirmation.'));
   const custom = await startApp(t, { env: { USD_TO_RUB: '100' } });
   const customPricing = await (await fetch(`${custom.origin}/pricing`)).text();
   assert.match(customPricing, /1[\s\u00A0]600 ₽/);
-  assert.ok(!customPricing.includes('converted at 100 ₽/
   const cookie = await setupOwner(custom.origin);
   const billing = await (
     await fetch(`${custom.origin}/console/billing`, { headers: { Cookie: cookie } })
