@@ -69,9 +69,9 @@ export function validateProductionConfig(env = process.env) {
     errors.push('PLATEGA_MERCHANT_ID and PLATEGA_SECRET must be configured together.');
   }
   const plategaMethod = Number(env.PLATEGA_PAYMENT_METHOD || 11);
-  if (env.PLATEGA_PAYMENT_METHOD && ![2, 11, 12, 14].includes(plategaMethod)) {
+  if (env.PLATEGA_PAYMENT_METHOD && ![2, 11].includes(plategaMethod)) {
     errors.push(
-      'PLATEGA_PAYMENT_METHOD must be one of 2 (SBP QR), 11 (bank card), 12 (international card), or 14 (SberPay).',
+      'PLATEGA_PAYMENT_METHOD must be 2 (SBP QR) or 11 (bank card).',
     );
   }
   if (Boolean(env.ROLLYPAY_API_KEY) !== Boolean(env.ROLLYPAY_SIGNING_SECRET)) {
