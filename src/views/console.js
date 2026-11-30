@@ -56,8 +56,8 @@ export function billingContent({ user, csrf, configured, paymentProviders = {}, 
   const billing = user.billing || {};
   const active = isSubscriptionActive(billing);
   const currentPlan = planForPriceId(billing.planId || billing.priceId);
-  const providerForm = (provider, label, enabled) => `<form method="post" action="/console/billing/checkout" class="payment-provider-form"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="planId" value="${plan.id}"><input type="hidden" name="provider" value="${provider}"><label class="checkbox-label"><input type="checkbox" name="consent" value="accepted" required><span>I accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</span></label><button class="button ${provider === 'rollypay' && plan.featured ? 'button-primary' : 'button-ghost'}" type="submit" ${enabled ? '' : 'disabled'}>Pay with ${label} ${icon('arrow')}</button></form>`;
   const planCards = plans.map((plan) => {
+    const providerForm = (provider, label, enabled) => `<form method="post" action="/console/billing/checkout" class="payment-provider-form"><input type="hidden" name="csrf" value="${csrf}"><input type="hidden" name="planId" value="${plan.id}"><input type="hidden" name="provider" value="${provider}"><label class="checkbox-label"><input type="checkbox" name="consent" value="accepted" required><span>I accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</span></label><button class="button ${provider === 'rollypay' && plan.featured ? 'button-primary' : 'button-ghost'}" type="submit" ${enabled ? '' : 'disabled'}>Pay with ${label} ${icon('arrow')}</button></form>`;
     const isCurrent = active && currentPlan?.id === plan.id;
     const actions = isCurrent
       ? '<button class="button button-ghost" type="button" disabled>Current plan</button>'
