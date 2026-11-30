@@ -38,7 +38,7 @@ test('production validator rejects default PostgreSQL credentials and disabled T
 test('production inference requires HTTPS, a bounded daily quota, and an entitlement decision', () => {
   assert.match(validationErrors({ MINDLARP_UPSTREAM_URL: 'http://inference.example/v1' }).join('\n'), /MINDLARP_UPSTREAM_URL must use HTTPS/);
   assert.match(validationErrors({ MINDLARP_UPSTREAM_URL: 'https://inference.example/v1' }).join('\n'), /INFERENCE_DAILY_REQUEST_LIMIT/);
-  assert.match(validationErrors({ MINDLARP_UPSTREAM_URL: 'https://inference.example/v1', INFERENCE_DAILY_REQUEST_LIMIT: '100' }).join('\n'), /Configure Stripe entitlements/);
+  assert.match(validationErrors({ MINDLARP_UPSTREAM_URL: 'https://inference.example/v1', INFERENCE_DAILY_REQUEST_LIMIT: '100' }).join('\n'), /Configure Platega or RollyPay payment credentials/);
   assert.deepEqual(validationErrors({
     MINDLARP_UPSTREAM_URL: 'https://inference.example/v1',
     INFERENCE_DAILY_REQUEST_LIMIT: '100',
