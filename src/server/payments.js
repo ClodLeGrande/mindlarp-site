@@ -93,7 +93,7 @@ export async function createCheckout({ provider, user, plan, origin }) {
         amount: plan.rubPrice.toFixed(2),
         payment_currency: 'RUB',
         payment_method: method,
-        order_id: `ml_${payload}`,
+        order_id: encodeRollyPayOrderId({ userId: user.id, planId: plan.id, orderId }),
         description: `MindLarp ${plan.name} plan`,
         success_redirect_url: successUrl,
         fail_redirect_url: cancelUrl,
@@ -124,6 +124,16 @@ export function verifyRollyPayCallback(rawBody, timestamp, signature, secret, no
   if (!Number.isFinite(timestampMs) || Math.abs(now - timestampMs) > 5 * 60 * 1000) return false;
   const expected = createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest('hex');
   return equalSecret(signature.toLowerCase(), expected);
+}
+
+export function encodeRollyPayOrderId({ userId, planId, orderId }) {
+  return `ml_${userId}_${planId}_${orderId}`;
+}
+
+export function decodeRollyPayOrderId(value) {
+  const match = /^ml_([0-9a-f-]{36})_(pro|plus|studio)_([0-9a-f-]{36})$/i.exec(String(value || ''));
+  if (!match) return null;
+  return { userId: match[1], planId: match[2].toLowerCase(), orderId: match[3] };
 }
 
 export function decodePaymentPayload(value) {
