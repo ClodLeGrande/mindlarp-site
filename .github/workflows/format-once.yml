@@ -1,0 +1,29 @@
+name: Apply readable-code formatting once
+
+on:
+  push:
+    branches:
+      - payments/no-stripe-multi-provider
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: payments/no-stripe-multi-provider
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --yes prettier@3.6.2 --write .
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Apply readable-code formatting" || exit 0
+          git push origin HEAD:refs/heads/payments/no-stripe-multi-provider
