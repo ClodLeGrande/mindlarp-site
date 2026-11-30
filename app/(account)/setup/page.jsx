@@ -12,7 +12,7 @@ export default async function Page({ searchParams }) {
   const code = (await searchParams).error;
   const error =
     code === 'invalid'
-      ? 'Check your name and email. Passwords must match and contain at least 12 characters.'
+      ? 'Check your name and email. Passwords must match and contain at least 6 characters.'
       : code === 'consent'
         ? 'You must accept the Terms of Service and Privacy Policy to create the workspace.'
         : code === 'limit'
