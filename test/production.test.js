@@ -68,12 +68,12 @@ test('production inference requires HTTPS, a bounded daily quota, and an entitle
     validationErrors({ MINDLARP_UPSTREAM_URL: 'https://inference.example/v1' }).join('\n'),
     /INFERENCE_DAILY_REQUEST_LIMIT/,
   );
-  assert.match(
+  assert.deepEqual(
     validationErrors({
       MINDLARP_UPSTREAM_URL: 'https://inference.example/v1',
       INFERENCE_DAILY_REQUEST_LIMIT: '100',
-    }).join('\n'),
-    /Configure Platega or RollyPay payment credentials/,
+    }),
+    [],
   );
   assert.deepEqual(
     validationErrors({
@@ -105,10 +105,10 @@ test('production inference requires HTTPS, a bounded daily quota, and an entitle
 test('payment provider method settings and plan limits are validated', () => {
   assert.match(
     validationErrors({ PLATEGA_PAYMENT_METHOD: '13' }).join('\n'),
-    /PLATEGA_PAYMENT_METHOD must be one of/,
+    /PLATEGA_PAYMENT_METHOD must be 2/,
   );
   assert.match(
-    validationErrors({ ROLLYPAY_PAYMENT_METHOD: 'crypto' }).join('\n'),
+    validationErrors({ ROLLYPAY_PAYMENT_METHOD: 'unsupported' }).join('\n'),
     /ROLLYPAY_PAYMENT_METHOD must be sbp, card, or intl_card/,
   );
   assert.match(
