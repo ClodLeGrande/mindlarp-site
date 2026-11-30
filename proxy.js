@@ -13,7 +13,7 @@ export function proxy(request) {
     "frame-ancestors 'none'",
     "object-src 'none'",
     "base-uri 'self'",
-    // Stripe Checkout/Portal are reached via a 303 redirect from our form POST;
+    // Hosted payment providers are reached via a 303 redirect from our form POST;
     // Chromium enforces form-action on that redirect hop too.
     "form-action 'self' https://pay.platega.io https://pay.rollypay.io",
   ].join('; ');
