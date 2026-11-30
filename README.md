@@ -12,7 +12,7 @@ The website, documentation, and developer console for the MindLarp model family 
 - OpenAI-compatible inference API; chat buttons link to your own external interface via `CHAT_URL` (the built-in chat page was removed).
 - Email/password sign-in and registration without email confirmation, alongside Google, GitHub, and Discord OAuth (PKCE for Google).
 - Console with scoped API keys, usage reporting, profile settings, and billing.
-- Stripe Checkout, Customer Portal, and signed subscription webhooks.
+- Platega.io and RollyPay checkout adapters with verified provider webhooks. AliPay and WeChat Pay remain unavailable until merchant-side provider support is confirmed.
 - PostgreSQL persistence with migrations, transactions, constraints, indexes, and row-level security.
 - Local Supabase PostgreSQL-compatible Docker database and a JSON migration path.
 - Atomic JSON storage remains available as a single-process development fallback.
@@ -25,7 +25,7 @@ MindLarp does not include a model runtime. Inference returns a clear `503` until
 - npm
 - Docker with Docker Compose for the local database
 - Optional: an OpenAI-compatible inference endpoint
-- Optional: Google, GitHub, Stripe, and SMTP credentials
+- Optional: Google, GitHub, Platega.io, RollyPay, and SMTP credentials
 
 ## Quick start
 
@@ -70,41 +70,40 @@ The production server defaults to port `3000`; set `PORT=5173` to keep the devel
 
 Next.js loads configuration from `.env`. The migration commands also read `.env` when present. Never commit `.env` or real credentials; `.env.example` contains local development values and empty production placeholders.
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `NODE_ENV` | No | Use `production` to enable secure session cookies. |
-| `HOST` | No | Listen address; defaults to `0.0.0.0`. |
-| `PORT` | No | HTTP port; development default is `5173`. |
-| `PUBLIC_URL` | Production | Public origin without a trailing slash. Used for OAuth callbacks, reset links, canonical URLs, and Stripe redirects. |
-| `CHAT_URL` | No | Absolute HTTP(S) URL of your external chat interface. When set, the console sidebar shows a Chat link to it and public “Start chat” buttons point there; otherwise those buttons lead to the console. |
-| Ruble plan prices | No | Fixed RUB prices for Pro, Plus, and Studio are defined alongside the plans in `src/content.js`. |
-| `DATABASE_URL` | For PostgreSQL | Application PostgreSQL connection. When set, it takes precedence over JSON storage. Use a pooler for hosted Supabase. |
-| `DIRECT_URL` | Recommended | Direct PostgreSQL connection used by migration and import commands. Falls back to `DATABASE_URL`. |
-| `DATABASE_POOL_SIZE` | No | Maximum PostgreSQL connections per Node.js process; defaults to `10`. Multiply it by the replica count when sizing PostgreSQL. |
-| `DATABASE_QUERY_TIMEOUT`, `DATABASE_STATEMENT_TIMEOUT`, `DATABASE_LOCK_TIMEOUT` | No | Millisecond limits; default to `15000`, `15000`, and `5000`. Use larger migration-role values only when a schema change requires them. |
-| `DATABASE_SSL` | No | Set `true` when the server requires TLS. Local Docker does not require it. |
-| `DATABASE_SSL_REJECT_UNAUTHORIZED` | No | Defaults to `true`; disabling certificate verification is rejected by production validation. |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | No | Local Docker database settings; defaults are development-only `postgres` values. |
-| `POSTGRES_PORT` | No | Local host port; defaults to `54322`. |
-| `DATA_FILE` | JSON fallback | JSON path when `DATABASE_URL` is empty; defaults to `./data/mindlarp.json`. |
-| `SUPABASE_URL` | Future integration | Supabase project URL, reserved for server-side integration. |
-| `SUPABASE_PUBLISHABLE_KEY` | Future integration | Publishable key for a future explicitly designed browser integration; currently unused. |
-| `SUPABASE_SECRET_KEY` | Future integration | Secret key for server-side Supabase APIs; never expose it to the browser. |
-| `MINDLARP_UPSTREAM_URL` | For inference | OpenAI-compatible base URL, for example `https://provider.example/v1`. External production endpoints must use HTTPS. |
-| `MINDLARP_UPSTREAM_KEY` | If required | Bearer token sent to the inference provider. |
-| `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION` | No | Explicit development/private-deployment bypass for subscription checks. In production, either leave this unset and configure Stripe or set it deliberately for a trusted non-billing deployment. |
-| `INFERENCE_DAILY_REQUEST_LIMIT` | For production inference | Positive account-level daily request quota shared across API keys; production validation requires it whenever inference is enabled. |
-| `ALLOW_HTTP_UPSTREAM` | No | Explicitly allow a non-local HTTP upstream only on a trusted private network. HTTPS is required otherwise. |
-| `GOOGLE_CLIENT_ID` | For Google login | Google OAuth client ID. |
-| `GOOGLE_CLIENT_SECRET` | For Google login | Google OAuth client secret. |
-| `GITHUB_CLIENT_ID` | For GitHub login | GitHub OAuth client ID. |
-| `GITHUB_CLIENT_SECRET` | For GitHub login | GitHub OAuth client secret. |
-| `DISCORD_CLIENT_ID` | For Discord login | Discord OAuth2 application client ID. |
-| `DISCORD_CLIENT_SECRET` | For Discord login | Discord OAuth2 application client secret. |
-| `STRIPE_SECRET_KEY` | For billing | Stripe secret API key. |
-| `STRIPE_PRICE_ID` | For billing | ID of a recurring Stripe Price. |
-| `STRIPE_WEBHOOK_SECRET` | For billing | Signing secret for the Stripe webhook endpoint. |
-| `SMTP_*` | Reserved | SMTP settings are reserved for future account-recovery delivery; password registration and sign-in do not send confirmation emails. |
+| Variable                                                                        | Required                 | Description                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                                      | No                       | Use `production` to enable secure session cookies.                                                                                                                                                                |
+| `HOST`                                                                          | No                       | Listen address; defaults to `0.0.0.0`.                                                                                                                                                                            |
+| `PORT`                                                                          | No                       | HTTP port; development default is `5173`.                                                                                                                                                                         |
+| `PUBLIC_URL`                                                                    | Production               | Public origin without a trailing slash. Used for OAuth callbacks, reset links, canonical URLs, and payment redirects.                                                                                             |
+| `CHAT_URL`                                                                      | No                       | Absolute HTTP(S) URL of your external chat interface. When set, the console sidebar shows a Chat link to it and public “Start chat” buttons point there; otherwise those buttons lead to the console.             |
+| Ruble plan prices                                                               | No                       | Fixed RUB prices for Pro, Plus, and Studio are defined alongside the plans in `src/content.js`.                                                                                                                   |
+| `DATABASE_URL`                                                                  | For PostgreSQL           | Application PostgreSQL connection. When set, it takes precedence over JSON storage. Use a pooler for hosted Supabase.                                                                                             |
+| `DIRECT_URL`                                                                    | Recommended              | Direct PostgreSQL connection used by migration and import commands. Falls back to `DATABASE_URL`.                                                                                                                 |
+| `DATABASE_POOL_SIZE`                                                            | No                       | Maximum PostgreSQL connections per Node.js process; defaults to `10`. Multiply it by the replica count when sizing PostgreSQL.                                                                                    |
+| `DATABASE_QUERY_TIMEOUT`, `DATABASE_STATEMENT_TIMEOUT`, `DATABASE_LOCK_TIMEOUT` | No                       | Millisecond limits; default to `15000`, `15000`, and `5000`. Use larger migration-role values only when a schema change requires them.                                                                            |
+| `DATABASE_SSL`                                                                  | No                       | Set `true` when the server requires TLS. Local Docker does not require it.                                                                                                                                        |
+| `DATABASE_SSL_REJECT_UNAUTHORIZED`                                              | No                       | Defaults to `true`; disabling certificate verification is rejected by production validation.                                                                                                                      |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`                             | No                       | Local Docker database settings; defaults are development-only `postgres` values.                                                                                                                                  |
+| `POSTGRES_PORT`                                                                 | No                       | Local host port; defaults to `54322`.                                                                                                                                                                             |
+| `DATA_FILE`                                                                     | JSON fallback            | JSON path when `DATABASE_URL` is empty; defaults to `./data/mindlarp.json`.                                                                                                                                       |
+| `SUPABASE_URL`                                                                  | Future integration       | Supabase project URL, reserved for server-side integration.                                                                                                                                                       |
+| `SUPABASE_PUBLISHABLE_KEY`                                                      | Future integration       | Publishable key for a future explicitly designed browser integration; currently unused.                                                                                                                           |
+| `SUPABASE_SECRET_KEY`                                                           | Future integration       | Secret key for server-side Supabase APIs; never expose it to the browser.                                                                                                                                         |
+| `MINDLARP_UPSTREAM_URL`                                                         | For inference            | OpenAI-compatible base URL, for example `https://provider.example/v1`. External production endpoints must use HTTPS.                                                                                              |
+| `MINDLARP_UPSTREAM_KEY`                                                         | If required              | Bearer token sent to the inference provider.                                                                                                                                                                      |
+| `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION`                                          | No                       | Explicit development/private-deployment bypass for subscription checks. In production, either leave this unset and configure Platega.io or RollyPay, or set it deliberately for a trusted non-billing deployment. |
+| `INFERENCE_DAILY_REQUEST_LIMIT`                                                 | For production inference | Positive account-level daily request quota shared across API keys; production validation requires it whenever inference is enabled.                                                                               |
+| `ALLOW_HTTP_UPSTREAM`                                                           | No                       | Explicitly allow a non-local HTTP upstream only on a trusted private network. HTTPS is required otherwise.                                                                                                        |
+| `GOOGLE_CLIENT_ID`                                                              | For Google login         | Google OAuth client ID.                                                                                                                                                                                           |
+| `GOOGLE_CLIENT_SECRET`                                                          | For Google login         | Google OAuth client secret.                                                                                                                                                                                       |
+| `GITHUB_CLIENT_ID`                                                              | For GitHub login         | GitHub OAuth client ID.                                                                                                                                                                                           |
+| `GITHUB_CLIENT_SECRET`                                                          | For GitHub login         | GitHub OAuth client secret.                                                                                                                                                                                       |
+| `DISCORD_CLIENT_ID`                                                             | For Discord login        | Discord OAuth2 application client ID.                                                                                                                                                                             |
+| `DISCORD_CLIENT_SECRET`                                                         | For Discord login        | Discord OAuth2 application client secret.                                                                                                                                                                         |
+| `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`                                         | Optional billing         | Platega merchant credentials.                                                                                                                                                                                     |
+| `ROLLYPAY_API_KEY`, `ROLLYPAY_SIGNING_SECRET`                                   | Optional billing         | RollyPay API key and webhook signing secret.                                                                                                                                                                      |
+| `SMTP_*`                                                                        | Reserved                 | SMTP settings are reserved for future account-recovery delivery; password registration and sign-in do not send confirmation emails.                                                                               |
 
 Do not expose server environment values in browser JavaScript. Console API keys authenticate MindLarp users; `MINDLARP_UPSTREAM_KEY` authenticates this server with its inference provider.
 
@@ -166,7 +165,7 @@ MINDLARP_UPSTREAM_KEY=your-provider-key
 
 The server proxies requests to `POST https://provider.example/v1/chat/completions`. Available identifiers are `MindLarp-Larp-1` and `MindLarp-Larp-1-Code` (both coming soon); configure matching aliases in the upstream gateway if necessary. Non-stream responses are capped at 1 MiB, and omitted `max_tokens` values default to `4096`.
 
-Production inference is fail-closed. Requests require an `active` or `trialing` Stripe subscription unless `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true` is explicitly configured for a trusted non-billing deployment. `INFERENCE_DAILY_REQUEST_LIMIT` is required and is enforced once per account across API keys; API keys are additionally capped at 10 active keys and 120 inference requests per account per minute. A quota check is a launch safeguard, not a replacement for provider-side budgets and metered billing.
+Production inference is fail-closed. Requests require an active 30-day plan paid through Platega.io or RollyPay unless `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true` is explicitly configured for a trusted non-billing deployment. `INFERENCE_DAILY_REQUEST_LIMIT` is required and is enforced once per account across API keys; API keys are additionally capped at 10 active keys and 120 inference requests per account per minute. A quota check is a launch safeguard, not a replacement for provider-side budgets and metered billing.
 
 ```bash
 curl http://localhost:5173/v1/chat/completions \
@@ -188,58 +187,23 @@ http://localhost:5173/auth/github/callback
 
 For Google, configure an OAuth **Web application** in Google Cloud Console. For GitHub, create an OAuth App. For Discord, create an application in the Discord Developer Portal, add the redirect URL above under OAuth2, and grant the `identify` and `email` scopes. OAuth routes return `503` while a provider is unconfigured. Identities are matched by provider ID first. If no identity matches, a provider-verified email (Google `email_verified`, GitHub verified primary email, Discord `verified` email) is linked to the existing account with that email, so owner accounts created via `/setup` can sign in with Google, GitHub, or Discord. Unverified provider emails are rejected before any account lookup.
 
-## Stripe billing
+## Payment gateways
 
-Checkout, Customer Portal, and signed subscription webhooks are implemented. To activate billing:
+MindLarp uses Platega.io and RollyPay server-side checkout adapters. Keep all merchant credentials in Vercel Environment Variables or a local `.env`; never commit them or send them in chat.
 
-1. In the Stripe Dashboard (start in **test mode**), create a Product with a recurring Price and set `STRIPE_SECRET_KEY` (`sk_test_...`) and `STRIPE_PRICE_ID` (`price_...`).
-2. Activate the Customer Portal in Stripe settings (Settings → Billing → Customer portal); the portal route requires an existing Stripe customer.
-3. Create a webhook destination at `https://your-domain.example/webhooks/stripe`.
-4. Subscribe to exactly these events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`.
-5. Set `STRIPE_WEBHOOK_SECRET` (`whsec_...`) from the webhook destination. All three variables must be configured together; `check:production` enforces this.
-6. Verify the full flow with a test card (`4242 4242 4242 4242`), then repeat with live keys (`sk_live_...`) and a live webhook destination before launch.
+- Platega: set `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`, and optionally `PLATEGA_PAYMENT_METHOD` (2 = SBP QR, 11 = bank card). Callback URL: `https://your-domain.example/webhooks/platega`.
+- RollyPay: set `ROLLYPAY_API_KEY`, `ROLLYPAY_SIGNING_SECRET`, and optionally `ROLLYPAY_PAYMENT_METHOD` (`sbp`, `card`, or `intl_card`). Callback URL: `https://your-domain.example/webhooks/rollypay`.
 
-For local forwarding:
+Both integrations create a hosted checkout and validate payment callbacks before granting access. The webhook validates Platega merchant headers or RollyPay's HMAC-SHA256 signature, checks the plan amount and currency, ignores test payments, and records event IDs to prevent duplicate activation.
 
-```bash
-stripe listen --forward-to localhost:5173/webhooks/stripe
-```
+Each successful payment grants 30 days of access. Automatic recurring renewal is not enabled; customers renew manually in Console → Billing. AliPay and WeChat Pay are not listed as supported methods in the current public Platega or RollyPay API docs, so they remain unavailable until the merchant provider confirms support and supplies the method-specific configuration.
 
-Checkout and Customer Portal are available from `/console/billing`. Webhook signatures, expected price IDs, customer/subscription binding, duplicate event IDs, and out-of-order event timestamps are enforced. `active` and `trialing` subscriptions authorize inference together with the account daily quota. The webhook reads the billing period from both the legacy top-level `current_period_end` field and the subscription-item field used by API version `2025-03-31.basil` and newer. The CSP `form-action` directive allows `checkout.stripe.com` and `billing.stripe.com` so the 303 redirect from the billing forms is not blocked. Metered token invoicing, provider spending limits, and entitlement enforcement for future non-inference features still require explicit implementation.
+Current provider API documentation:
 
-### Subscription plans and payment links
+- Platega: https://docs.platega.io/
+- RollyPay: https://docs.rollypay.io/api/overview/
 
-The site ships three monthly plans, defined in `src/content.js`:
-
-| Plan | Price | Default daily request limit |
-| --- | --- | --- |
-| Pro | $19/mo | 500 |
-| Plus | $79/mo | 2,500 |
-| Studio | $199/mo | 10,000 |
-
-Plan cards render on `/pricing` and as buttons in Console → Billing. To activate them:
-
-1. In the Stripe Dashboard, create a Product and a recurring monthly Price for each plan ($19, $79, $199).
-2. For each Price, create a **Payment link** (Product catalog → Payment links → New). Configure the after-payment redirect to `https://your-domain.example/console/billing?checkout=success`.
-3. Paste the generated `https://buy.stripe.com/...` URLs into `.env`:
-
-```dotenv
-STRIPE_PAYMENT_LINK_PRO=https://buy.stripe.com/...
-STRIPE_PAYMENT_LINK_PLUS=https://buy.stripe.com/...
-STRIPE_PAYMENT_LINK_STUDIO=https://buy.stripe.com/...
-```
-
-4. Also set the Price IDs so webhook events activate the right plan and quota:
-
-```dotenv
-STRIPE_PRICE_ID_PRO=price_...
-STRIPE_PRICE_ID_PLUS=price_...
-STRIPE_PRICE_ID_STUDIO=price_...
-```
-
-5. Restart the app. Until a link is configured, its button renders disabled as “Payment link coming soon”; links must be absolute HTTPS URLs (`check:production` enforces this).
-
-How it works end to end: the customer pays on Stripe’s hosted page → Stripe sends `customer.subscription.*` events to `/webhooks/stripe` → the webhook matches the Price ID against `STRIPE_PRICE_ID` and the three plan Price IDs, stores the subscription, and marks it active → inference entitlement and the plan’s daily limit apply automatically. The Stripe customer ID from the webhook also enables the **Manage billing** portal button. Per-plan limits can be overridden with `INFERENCE_DAILY_REQUEST_LIMIT_PRO/PLUS/STUDIO`; accounts without a plan subscription keep the global `INFERENCE_DAILY_REQUEST_LIMIT`.
+Use test mode first. A legal adult/business owner must complete merchant onboarding and any required verification; do not bypass provider age, identity, or compliance checks.
 
 ## Password authentication
 
@@ -254,7 +218,7 @@ npm run check:production
 npm audit --omit=dev
 ```
 
-Set a valid production configuration before `check:production`. The HTTP integration tests start production Next.js on isolated ports with temporary JSON files and explicitly clear database connection variables. They cover public pages, asset alias isolation, runtime sitemap URLs, account setup, password registration and sign-in, sessions and expired-session cleanup, CSRF, API key caps, entitlement and quota checks, mock inference and streaming, bounded upstream failures, external chat links, OAuth redirects and verified-email account linking, and signed/idempotent Stripe webhooks (including item-level billing periods).
+Set a valid production configuration before `check:production`. The HTTP integration tests start production Next.js on isolated ports with temporary JSON files and explicitly clear database connection variables. They cover public pages, asset alias isolation, runtime sitemap URLs, account setup, password registration and sign-in, sessions and expired-session cleanup, CSRF, API key caps, entitlement and quota checks, mock inference and streaming, bounded upstream failures, external chat links, OAuth redirects and verified-email account linking, and signed/idempotent payment webhooks (including item-level billing periods).
 
 To run the real PostgreSQL integration test against local Docker:
 
@@ -291,7 +255,7 @@ test/                    HTTP and real PostgreSQL integration tests
 - Add a shared Redis/PostgreSQL-backed rate limiter before horizontal or high-risk public launch. The built-in limiter is process-local and is only a single-instance safeguard.
 - Treat PostgreSQL scaling as a launch gate: the current store refreshes and serializes broad application state. Run a realistic load test and keep one application replica until the data path is refactored into targeted SQL queries.
 - Create the owner through `/setup` before opening traffic. Password registration is open to users after the initial owner is created; configure Google, GitHub, and Discord credentials if social sign-in is also desired.
-- Configure model aliases, provider-side budgets/quotas, `INFERENCE_DAILY_REQUEST_LIMIT`, and either Stripe subscriptions or an explicit non-billing inference override. Do not present quota accounting as metered invoicing.
+- Configure model aliases, provider-side budgets/quotas, `INFERENCE_DAILY_REQUEST_LIMIT`, and either a configured payment provider or an explicit non-billing inference override. Do not present quota accounting as metered invoicing.
 - Define usage retention and deletion policies and review the placeholder legal page.
 - Review all model, price, status, trusted-company, and social-link content before launch.
-- Test OAuth callbacks, live-mode Stripe checkout/portal/webhooks, provider errors, and Docker/container smoke checks on the public domain before accepting users.
+- Test OAuth callbacks, live-mode Platega/RollyPay checkout and webhooks, provider errors, and Docker/container smoke checks on the public domain before accepting users.

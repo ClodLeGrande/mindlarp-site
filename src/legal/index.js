@@ -17,7 +17,8 @@ export const legalUi = {
   en: {
     languageLabel: 'Document language',
     appendixTitle: 'Appendix — Plans',
-    appendixIntro: 'Service plans and fixed ruble prices as of the publication date of this version.',
+    appendixIntro:
+      'Service plans and fixed ruble prices as of the publication date of this version.',
     planColumn: 'Plan',
     usdColumn: 'USD / month',
     rubColumn: 'RUB / month',
@@ -26,7 +27,8 @@ export const legalUi = {
   ru: {
     languageLabel: 'Язык документа',
     appendixTitle: 'Приложение — Тарифы',
-    appendixIntro: 'Тарифы Сервиса и фиксированные цены в рублях на дату публикации настоящей редакции.',
+    appendixIntro:
+      'Тарифы Сервиса и фиксированные цены в рублях на дату публикации настоящей редакции.',
     planColumn: 'Тариф',
     usdColumn: 'USD в месяц',
     rubColumn: 'RUB в месяц',
