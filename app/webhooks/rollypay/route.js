@@ -28,8 +28,7 @@ export async function POST(request) {
     return json({ received: true });
   if (event.test === true) return json({ received: true });
 
-  const encoded = String(event.order_id || '').replace(/^ml_/, '');
-  const payload = decodePaymentPayload(encoded);
+  const payload = decodeRollyPayOrderId(event.order_id);
   if (!payload || !event.payment_id) return json({ error: 'Missing payment reference.' }, 400);
 
   const activated = await activatePaidPlan({
