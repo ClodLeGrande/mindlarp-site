@@ -196,7 +196,7 @@ MindLarp uses Platega.io and RollyPay server-side checkout adapters. Keep all me
 
 Both integrations create a hosted checkout and validate payment callbacks before granting access. The webhook validates Platega merchant headers or RollyPay's HMAC-SHA256 signature, checks the plan amount and currency, ignores test payments, and records event IDs to prevent duplicate activation.
 
-Each successful payment grants 30 days of access. Automatic recurring renewal is not enabled; customers renew manually in Console → Billing. AliPay and WeChat Pay are not listed as supported methods in the current public Platega or RollyPay API docs, so they remain unavailable until the merchant provider confirms support and supplies the method-specific configuration.
+Each successful payment grants 30 days of access. Automatic recurring renewal is not enabled; customers renew manually in Console → Billing. AliPay and WeChat Pay adapter scaffolds are present in `src/server/payment-methods/`, with a shared hosted-checkout contract and strict checkout URL validation. They remain disabled until the adult merchant owner selects a provider and its official API contract is implemented, including signature-verified webhooks. See `docs/payments/alipay-wechatpay-scaffold.md`.
 
 Current provider API documentation:
 
