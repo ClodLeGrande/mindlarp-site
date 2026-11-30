@@ -191,7 +191,7 @@ For Google, configure an OAuth **Web application** in Google Cloud Console. For 
 
 MindLarp uses Platega.io and RollyPay server-side checkout adapters. Keep all merchant credentials in Vercel Environment Variables or a local `.env`; never commit them or send them in chat.
 
-- Platega: set `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`, and optionally `PLATEGA_PAYMENT_METHOD` (2 = SBP QR, 11 = bank card, 12 = international card, 14 = SberPay). Callback URL: `https://your-domain.example/webhooks/platega`.
+- Platega: set `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`, and optionally `PLATEGA_PAYMENT_METHOD` (2 = SBP QR, 11 = bank card). Callback URL: `https://your-domain.example/webhooks/platega`.
 - RollyPay: set `ROLLYPAY_API_KEY`, `ROLLYPAY_SIGNING_SECRET`, and optionally `ROLLYPAY_PAYMENT_METHOD` (`sbp`, `card`, or `intl_card`). Callback URL: `https://your-domain.example/webhooks/rollypay`.
 
 Both integrations create a hosted checkout and validate payment callbacks before granting access. The webhook validates Platega merchant headers or RollyPay's HMAC-SHA256 signature, checks the plan amount and currency, ignores test payments, and records event IDs to prevent duplicate activation.
