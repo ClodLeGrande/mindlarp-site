@@ -12,7 +12,7 @@ The website, documentation, and developer console for the MindLarp model family 
 - OpenAI-compatible inference API; chat buttons link to your own external interface via `CHAT_URL` (the built-in chat page was removed).
 - Email/password sign-in and registration without email confirmation, alongside Google, GitHub, and Discord OAuth (PKCE for Google).
 - Console with scoped API keys, usage reporting, profile settings, and billing.
-- Stripe Checkout, Customer Portal, and signed subscription webhooks.
+- Platega.io and RollyPay checkout adapters with verified provider webhooks. AliPay and WeChat Pay remain unavailable until merchant-side provider support is confirmed.
 - PostgreSQL persistence with migrations, transactions, constraints, indexes, and row-level security.
 - Local Supabase PostgreSQL-compatible Docker database and a JSON migration path.
 - Atomic JSON storage remains available as a single-process development fallback.
@@ -25,7 +25,7 @@ MindLarp does not include a model runtime. Inference returns a clear `503` until
 - npm
 - Docker with Docker Compose for the local database
 - Optional: an OpenAI-compatible inference endpoint
-- Optional: Google, GitHub, Stripe, and SMTP credentials
+- Optional: Google, GitHub, Platega.io, RollyPay, and SMTP credentials
 
 ## Quick start
 
@@ -75,7 +75,7 @@ Next.js loads configuration from `.env`. The migration commands also read `.env`
 | `NODE_ENV` | No | Use `production` to enable secure session cookies. |
 | `HOST` | No | Listen address; defaults to `0.0.0.0`. |
 | `PORT` | No | HTTP port; development default is `5173`. |
-| `PUBLIC_URL` | Production | Public origin without a trailing slash. Used for OAuth callbacks, reset links, canonical URLs, and Stripe redirects. |
+| `PUBLIC_URL` | Production | Public origin without a trailing slash. Used for OAuth callbacks, reset links, canonical URLs, and payment redirects. |
 | `CHAT_URL` | No | Absolute HTTP(S) URL of your external chat interface. When set, the console sidebar shows a Chat link to it and public “Start chat” buttons point there; otherwise those buttons lead to the console. |
 | Ruble plan prices | No | Fixed RUB prices for Pro, Plus, and Studio are defined alongside the plans in `src/content.js`. |
 | `DATABASE_URL` | For PostgreSQL | Application PostgreSQL connection. When set, it takes precedence over JSON storage. Use a pooler for hosted Supabase. |
@@ -101,7 +101,7 @@ Next.js loads configuration from `.env`. The migration commands also read `.env`
 | `GITHUB_CLIENT_SECRET` | For GitHub login | GitHub OAuth client secret. |
 | `DISCORD_CLIENT_ID` | For Discord login | Discord OAuth2 application client ID. |
 | `DISCORD_CLIENT_SECRET` | For Discord login | Discord OAuth2 application client secret. |
-| `STRIPE_SECRET_KEY` | For billing | Stripe secret API key. |
+| `PLATEGA_MERCHANT_ID / PLATEGA_SECRET or ROLLYPAY_API_KEY / ROLLYPAY_SIGNING_SECRET` | For billing | Stripe secret API key. |
 | `STRIPE_PRICE_ID` | For billing | ID of a recurring Stripe Price. |
 | `STRIPE_WEBHOOK_SECRET` | For billing | Signing secret for the Stripe webhook endpoint. |
 | `SMTP_*` | Reserved | SMTP settings are reserved for future account-recovery delivery; password registration and sign-in do not send confirmation emails. |
