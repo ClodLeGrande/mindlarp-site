@@ -65,7 +65,6 @@ export function validateProductionConfig(env = process.env) {
       );
     }
   }
-  const plategaConfigured = Boolean(env.PLATEGA_MERCHANT_ID && env.PLATEGA_SECRET);
   if (Boolean(env.PLATEGA_MERCHANT_ID) !== Boolean(env.PLATEGA_SECRET)) {
     errors.push('PLATEGA_MERCHANT_ID and PLATEGA_SECRET must be configured together.');
   }
@@ -75,7 +74,6 @@ export function validateProductionConfig(env = process.env) {
       'PLATEGA_PAYMENT_METHOD must be one of 2 (SBP QR), 11 (bank card), 12 (international card), or 14 (SberPay).',
     );
   }
-  const rollyPayConfigured = Boolean(env.ROLLYPAY_API_KEY && env.ROLLYPAY_SIGNING_SECRET);
   if (Boolean(env.ROLLYPAY_API_KEY) !== Boolean(env.ROLLYPAY_SIGNING_SECRET)) {
     errors.push('ROLLYPAY_API_KEY and ROLLYPAY_SIGNING_SECRET must be configured together.');
   }
