@@ -73,6 +73,7 @@ test('plan lookup and 30-day access expiry are provider-neutral', () => {
     }),
     false,
   );
+  assert.equal(isSubscriptionActive({ status: 'active' }), false);
   assert.equal(isSubscriptionActive({ status: 'canceled' }), false);
 });
 
