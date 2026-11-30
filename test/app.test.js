@@ -186,7 +186,7 @@ test('public pages, assets, SEO, trust strip, and health work on Next.js', async
   assert.match(html, /application\/ld\+json/);
   assert.match(response.headers.get('content-security-policy'), /nonce-/);
   assert.match(response.headers.get('content-security-policy'), /strict-dynamic/);
-  assert.match(response.headers.get('content-security-policy'), /form-action 'self' https:\/\/checkout\.stripe\.com https:\/\/billing\.stripe\.com/);
+  assert.match(response.headers.get('content-security-policy'), /form-action 'self' https:\/\/pay\.platega\.io https:\/\/pay\.rollypay\.io/);
   assert.match(html, /\u00A9 2026 ClodLeGrande/);
   for (const name of ['GitHub', 'YouTube', 'Hugging Face', 'Telegram', 'Discord']) assert.match(html, new RegExp(`aria-label="MindLarp on ${name}"`));
   assert.match(html, /Start chat/);
