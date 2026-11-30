@@ -70,9 +70,7 @@ export function validateProductionConfig(env = process.env) {
   }
   const plategaMethod = Number(env.PLATEGA_PAYMENT_METHOD || 11);
   if (env.PLATEGA_PAYMENT_METHOD && ![2, 11].includes(plategaMethod)) {
-    errors.push(
-      'PLATEGA_PAYMENT_METHOD must be 2 (SBP QR) or 11 (bank card).',
-    );
+    errors.push('PLATEGA_PAYMENT_METHOD must be 2 (SBP QR) or 11 (bank card).');
   }
   if (Boolean(env.ROLLYPAY_API_KEY) !== Boolean(env.ROLLYPAY_SIGNING_SECRET)) {
     errors.push('ROLLYPAY_API_KEY and ROLLYPAY_SIGNING_SECRET must be configured together.');
