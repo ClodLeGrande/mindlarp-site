@@ -182,7 +182,6 @@ export async function activatePaidPlan({
     if (processed.includes(eventKey)) return;
     const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
     stored.billing = {
-      ...billing,
       provider,
       providerPaymentId: String(paymentId),
       planId: plan.id,
