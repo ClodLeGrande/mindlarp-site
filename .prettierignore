@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+dist
+coverage
+public/assets
+public/vendor
+*.min.js
+
+.github/**
