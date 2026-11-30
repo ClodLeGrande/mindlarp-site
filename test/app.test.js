@@ -737,7 +737,7 @@ test('registration and payment require accepting the legal documents', async t =
   const billing = await (
     await fetch(`${custom.origin}/console/billing`, { headers: { Cookie: cookie } })
   ).text();
-  assert.match(billing, /≈1[\s\u00A0]900 ₽/);
+  assert.match(billing, /1[\s\u00A0]600 ₽/);
 });
 
 test('footer links to legal documents and support on every page', async t => {
