@@ -602,9 +602,9 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
         html.includes(`<span class="legal-number">${section}.</span>`),
         `${path}: section ${section}`,
       );
-    assert.ok(!html.includes('RollyPay'), path);
+    assert.ok(!html.includes('Stripe'), path);
     assert.ok(html.includes('MindLarp'), path);
-    assert.ok(html.includes('href="mailto:maksimansakov423@gmail.com"'), path);
+    assert.ok(html.includes('href="mailto:mindlarp.inbox@gmail.com"'), path);
   }
   const privacyRu = await (await fetch(`${origin}/ru/privacy`)).text();
   assert.ok(
@@ -614,7 +614,7 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
   );
   assert.ok(
     privacyRu.includes(
-      'обратиться в службу поддержки по адресу <a href="mailto:maksimansakov423@gmail.com">maksimansakov423@gmail.com</a>',
+      'обратиться в службу поддержки по адресу <a href="mailto:mindlarp.inbox@gmail.com">mindlarp.inbox@gmail.com</a>',
     ),
   );
   const privacyEn = await (await fetch(`${origin}/privacy`)).text();
@@ -640,11 +640,11 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
     const html = await (await fetch(`${origin}${path}`)).text();
     for (const price of ['<td>$19</td>', '<td>$79</td>', '<td>$199</td>'])
       assert.ok(html.includes(price), path);
-    assert.match(html, /≈1[\s\u00A0]710 ₽/);
-    assert.match(html, /≈7[\s\u00A0]110 ₽/);
-    assert.match(html, /≈17[\s\u00A0]910 ₽/);
+    assert.match(html, /1[\s\u00A0]600 ₽/);
+    assert.match(html, /6[\s\u00A0]600 ₽/);
+    assert.match(html, /16[\s\u00A0]400 ₽/);
   }
-  assert.ok((await (await fetch(`${origin}/terms`)).text()).includes('Charges are billed in USD.'));
+  assert.ok((await (await fetch(`${origin}/terms`)).text()).includes('Paid plans grant 30 days of access per successful payment; automatic recurring renewal is not currently enabled.'));
   assert.ok(
     (await (await fetch(`${origin}/ru/terms`)).text()).includes('Оплата списывается в USD.'),
   );
@@ -654,7 +654,7 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
     'href="/terms"',
     'href="/ru/privacy"',
     'href="/ru/terms"',
-    'mailto:maksimansakov423@gmail.com',
+    'mailto:mindlarp.inbox@gmail.com',
   ])
     assert.ok(legal.includes(link), link);
 });
@@ -662,9 +662,9 @@ test('legal pages serve full RU and EN documents with support contacts and plan 
 test('plan prices show indicative ruble amounts from a single configurable rate', async t => {
   const { origin } = await startApp(t);
   const pricing = await (await fetch(`${origin}/pricing`)).text();
-  assert.match(pricing, /\$19<span class="plan-price-rub"> · ≈1[\s\u00A0]710 ₽<\/span>/);
-  assert.match(pricing, /\$79<span class="plan-price-rub"> · ≈7[\s\u00A0]110 ₽<\/span>/);
-  assert.match(pricing, /\$199<span class="plan-price-rub"> · ≈17[\s\u00A0]910 ₽<\/span>/);
+  assert.match(pricing, /\$19<span class="plan-price-rub"> = 1[\s\u00A0]600 ₽<\/span>/);
+  assert.match(pricing, /\$79<span class="plan-price-rub"> = 6[\s\u00A0]600 ₽<\/span>/);
+  assert.match(pricing, /\$199<span class="plan-price-rub"> = 16[\s\u00A0]400 ₽<\/span>/);
   assert.ok(
     pricing.includes(
       'Charges are billed in USD. The ruble amount is indicative, converted at 90 ₽/$.',
@@ -672,8 +672,72 @@ test('plan prices show indicative ruble amounts from a single configurable rate'
   );
   const custom = await startApp(t, { env: { USD_TO_RUB: '100' } });
   const customPricing = await (await fetch(`${custom.origin}/pricing`)).text();
-  assert.match(customPricing, /≈1[\s\u00A0]900 ₽/);
-  assert.ok(customPricing.includes('converted at 100 ₽/$'));
+  assert.match(customPricing, /1[\s\u00A0]600 ₽/);
+  assert.ok(!customPricing.includes('converted at 100 ₽/
+  const cookie = await setupOwner(custom.origin);
+  const billing = await (
+    await fetch(`${custom.origin}/console/billing`, { headers: { Cookie: cookie } })
+  ).text();
+  assert.match(billing, /1[\s\u00A0]600 ₽/);
+});
+
+test('footer links to legal documents and support on every page', async t => {
+  const { origin } = await startApp(t);
+  for (const path of ['/', '/pricing', '/privacy', '/ru/terms', '/docs']) {
+    const html = await (await fetch(`${origin}${path}`)).text();
+    for (const link of [
+      'href="/privacy">Privacy Policy',
+      'href="/terms">Terms of Service',
+      'href="mailto:mindlarp.inbox@gmail.com">Support',
+    ])
+      assert.ok(html.includes(link), `${path}: ${link}`);
+  }
+});
+
+test('registration and payment require accepting the legal documents', async t => {
+  const { origin, readData } = await startApp(t);
+  const setupHtml = await (await fetch(`${origin}/setup`)).text();
+  assert.match(setupHtml, /name="consent" value="accepted" required/);
+  let response = await post(origin, '/actions/auth/setup', {
+    displayName: 'Ada',
+    email: 'ada@example.com',
+    password,
+    confirmPassword: password,
+  });
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/setup?error=consent');
+  assert.equal((await readData()).users.length, 0);
+  assert.match(
+    await (await fetch(`${origin}/setup?error=consent`)).text(),
+    /must accept the Terms of Service and Privacy Policy/,
+  );
+
+  const cookie = await setupOwner(origin);
+  const registerHtml = await (await fetch(`${origin}/register`)).text();
+  assert.match(registerHtml, /name="consent" value="accepted" required/);
+  response = await post(origin, '/auth/google', {});
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get('location'), '/login?error=consent');
+  response = await post(origin, '/auth/google', { consent: 'accepted' });
+  assert.equal(response.status, 503);
+
+  const billingHtml = await (
+    await fetch(`${origin}/console/billing`, { headers: { Cookie: cookie } })
+  ).text();
+  assert.match(billingHtml, /name="consent" value="accepted" required/);
+  const configured = await startApp(t, {
+    env: { PLATEGA_MERCHANT_ID: 'merchant_test', PLATEGA_SECRET: 'secret_test' },
+  });
+  const configuredCookie = await setupOwner(configured.origin);
+  const configuredBilling = await (
+    await fetch(`${configured.origin}/console/billing`, { headers: { Cookie: configuredCookie } })
+  ).text();
+  const csrf = configuredBilling.match(/name="csrf" value="([^"]+)"/)[1];
+  response = await post(configured.origin, '/console/billing/checkout', { csrf }, configuredCookie);
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /must accept the Terms of Service and Privacy Policy/);
+});
+));
   const cookie = await setupOwner(custom.origin);
   const billing = await (
     await fetch(`${custom.origin}/console/billing`, { headers: { Cookie: cookie } })
@@ -688,7 +752,7 @@ test('footer links to legal documents and support on every page', async t => {
     for (const link of [
       'href="/privacy">Privacy Policy',
       'href="/terms">Terms of Service',
-      'href="mailto:maksimansakov423@gmail.com">Support',
+      'href="mailto:mindlarp.inbox@gmail.com">Support',
     ])
       assert.ok(html.includes(link), `${path}: ${link}`);
   }
