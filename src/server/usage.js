@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { planDailyLimit, planForPriceId } from './plans.js';
+import { isSubscriptionActive, planDailyLimit, planForPriceId } from './plans.js';
 import { getStore } from './store.js';
 
 export function getUsageStats(store, userId, days, now = Date.now()) {
@@ -33,7 +33,7 @@ export async function getInferenceAccessError(userId) {
   const user = store.data.users.find((item) => item.id === userId);
   if (!user) return [401, 'The account for this credential no longer exists.', 'authentication_error', 'invalid_account'];
 
-  const subscribed = ['active', 'trialing'].includes(user.billing?.status);
+  const subscribed = isSubscriptionActive(user.billing);
   if (!subscribed && process.env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true') {
     return [403, 'An active subscription is required for model inference.', 'permission_error', 'inference_access_denied'];
   }
