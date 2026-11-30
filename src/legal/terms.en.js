@@ -11,7 +11,7 @@ export const termsEn = {
       clauses: [
         {
           number: '1.1',
-          text: 'This offer (hereinafter referred to as the "Agreement") governs the relationship between the Provider and the Customer in connection with the provision by the Provider of digital goods and/or services through the MindLarp online service using the Platega.io payment service (hereinafter referred to as the "Service").',
+          text: 'This offer (hereinafter referred to as the "Agreement") governs the relationship between the Provider and the Customer in connection with the provision by the Provider of digital goods and/or services through the MindLarp online service using third-party payment providers, including Platega.io and RollyPay (hereinafter referred to as the "Service").',
         },
         {
           number: '1.2',
@@ -69,7 +69,7 @@ export const termsEn = {
         },
         {
           number: '4.2',
-          text: 'Payment is made using the payment instruments available in the Service.',
+          text: 'Payment is made using the payment instruments available in the Service through the selected third-party provider. Paid plans grant 30 days of access per successful payment; automatic recurring renewal is not currently enabled.',
         },
         {
           number: '4.3',
