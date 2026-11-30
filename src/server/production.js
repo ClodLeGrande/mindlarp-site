@@ -87,7 +87,7 @@ export function validateProductionConfig(env = process.env) {
       errors.push('INFERENCE_DAILY_REQUEST_LIMIT must be an integer between 1 and 100000 when inference is enabled.');
     }
     if (env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true' && !plategaConfigured && !rollyPayConfigured) {
-      errors.push('Configure Stripe entitlements or explicitly set ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true before enabling inference.');
+      errors.push('Configure Platega or RollyPay payment credentials, or explicitly set ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true before enabling inference.');
     }
   }
   if (env.SMTP_HOST && env.SMTP_SECURE !== 'true' && env.SMTP_REQUIRE_TLS === 'false' && !['localhost', '127.0.0.1', '::1'].includes(env.SMTP_HOST)) {
