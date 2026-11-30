@@ -81,16 +81,6 @@ export function validateProductionConfig(env = process.env) {
   if (!['sbp', 'card', 'intl_card'].includes(rollyPayMethod)) {
     errors.push('ROLLYPAY_PAYMENT_METHOD must be sbp, card, or intl_card.');
   }
-  if (
-    env.MINDLARP_UPSTREAM_URL &&
-    env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true' &&
-    !plategaConfigured &&
-    !rollyPayConfigured
-  ) {
-    errors.push(
-      'Configure Platega or RollyPay payment credentials before requiring paid subscription entitlements.',
-    );
-  }
   for (const plan of ['PRO', 'PLUS', 'STUDIO']) {
     const limit = env[`INFERENCE_DAILY_REQUEST_LIMIT_${plan}`];
     if (
@@ -133,15 +123,6 @@ export function validateProductionConfig(env = process.env) {
     if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 100000) {
       errors.push(
         'INFERENCE_DAILY_REQUEST_LIMIT must be an integer between 1 and 100000 when inference is enabled.',
-      );
-    }
-    if (
-      env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true' &&
-      !plategaConfigured &&
-      !rollyPayConfigured
-    ) {
-      errors.push(
-        'Configure Platega or RollyPay payment credentials, or explicitly set ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true before enabling inference.',
       );
     }
   }
