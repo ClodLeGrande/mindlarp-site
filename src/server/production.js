@@ -86,7 +86,7 @@ export function validateProductionConfig(env = process.env) {
     if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 100000) {
       errors.push('INFERENCE_DAILY_REQUEST_LIMIT must be an integer between 1 and 100000 when inference is enabled.');
     }
-    if (env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true' && stripeValues.some((key) => !env[key])) {
+    if (env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true' && !plategaConfigured && !rollyPayConfigured) {
       errors.push('Configure Stripe entitlements or explicitly set ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true before enabling inference.');
     }
   }
