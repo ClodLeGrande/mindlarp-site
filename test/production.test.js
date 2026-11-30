@@ -47,9 +47,8 @@ test('production inference requires HTTPS, a bounded daily quota, and an entitle
   assert.deepEqual(validationErrors({
     MINDLARP_UPSTREAM_URL: 'https://inference.example/v1',
     INFERENCE_DAILY_REQUEST_LIMIT: '100',
-    STRIPE_SECRET_KEY: 'sk_live_test',
-    STRIPE_PRICE_ID: 'price_test',
-    STRIPE_WEBHOOK_SECRET: 'whsec_test',
+    PLATEGA_MERCHANT_ID: 'merchant_test',
+    PLATEGA_SECRET: 'secret_test',
   }), []);
   assert.deepEqual(validationErrors({
     MINDLARP_UPSTREAM_URL: 'http://127.0.0.1:8000/v1',
@@ -58,14 +57,17 @@ test('production inference requires HTTPS, a bounded daily quota, and an entitle
   }), []);
 });
 
-test('plan payment links must be HTTPS and plan limits must be bounded integers', () => {
-  assert.match(validationErrors({ STRIPE_PAYMENT_LINK_PRO: 'http://buy.stripe.com/test' }).join('\n'), /STRIPE_PAYMENT_LINK_PRO must be an absolute HTTPS URL/);
-  assert.match(validationErrors({ STRIPE_PAYMENT_LINK_PLUS: 'not-a-url' }).join('\n'), /STRIPE_PAYMENT_LINK_PLUS must be an absolute HTTPS URL/);
+test('payment provider method settings and plan limits are validated', () => {
+  assert.match(validationErrors({ PLATEGA_PAYMENT_METHOD: '13' }).join('\n'), /PLATEGA_PAYMENT_METHOD must be one of/);
+  assert.match(validationErrors({ ROLLYPAY_PAYMENT_METHOD: 'crypto' }).join('\n'), /ROLLYPAY_PAYMENT_METHOD must be sbp, card, or intl_card/);
   assert.match(validationErrors({ INFERENCE_DAILY_REQUEST_LIMIT_STUDIO: '0' }).join('\n'), /INFERENCE_DAILY_REQUEST_LIMIT_STUDIO must be an integer between 1 and 100000/);
   assert.deepEqual(validationErrors({
-    STRIPE_PAYMENT_LINK_PRO: 'https://buy.stripe.com/test_pro',
-    STRIPE_PAYMENT_LINK_PLUS: 'https://buy.stripe.com/test_plus',
-    STRIPE_PAYMENT_LINK_STUDIO: 'https://buy.stripe.com/test_studio',
+    PLATEGA_MERCHANT_ID: 'merchant_test',
+    PLATEGA_SECRET: 'secret_test',
+    PLATEGA_PAYMENT_METHOD: '11',
+    ROLLYPAY_API_KEY: 'api_test',
+    ROLLYPAY_SIGNING_SECRET: 'signing_test',
+    ROLLYPAY_PAYMENT_METHOD: 'card',
     INFERENCE_DAILY_REQUEST_LIMIT_PRO: '500',
   }), []);
 });
