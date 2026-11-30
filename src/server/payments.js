@@ -2,7 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { plans } from '../content.js';
 import { getStore } from './store.js';
 
-const plategaMethods = new Set([2, 11, 12, 14]);
+const plategaMethods = new Set([2, 11]);
 const rollyPayMethods = new Set(['sbp', 'card', 'intl_card']);
 
 function equalSecret(actual, expected) {
@@ -70,7 +70,7 @@ export async function createCheckout({ provider, user, plan, origin }) {
         return: successUrl,
         failedUrl: cancelUrl,
         payload,
-        metadata: { userId: user.id, planId: plan.id },
+        metadata: { user_email: user.email, userId: user.id, userName: user.displayName },
       }),
       signal: AbortSignal.timeout(15000),
     });
