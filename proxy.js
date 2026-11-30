@@ -15,7 +15,7 @@ export function proxy(request) {
     "base-uri 'self'",
     // Stripe Checkout/Portal are reached via a 303 redirect from our form POST;
     // Chromium enforces form-action on that redirect hop too.
-    "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+    "form-action 'self' https://pay.platega.io https://pay.rollypay.io",
   ].join('; ');
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
