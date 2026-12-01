@@ -55,52 +55,6 @@ export function getUsageStats(store, userId, days, now = Date.now()) {
   };
 }
 
-export async function getInferenceAccessError(userId) {
-  const store = await getStore();
-  const user = store.data.users.find(item => item.id === userId);
-  if (!user)
-    return [
-      401,
-      'The account for this credential no longer exists.',
-      'authentication_error',
-      'invalid_account',
-    ];
-
-  const subscribed = isSubscriptionActive(user.billing);
-  if (!subscribed && process.env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true') {
-    return [
-      403,
-      'An active subscription is required for model inference.',
-      'permission_error',
-      'inference_access_denied',
-    ];
-  }
-
-  const plan = planForPriceId(user.billing?.priceId);
-  const dailyLimit = plan
-    ? planDailyLimit(plan)
-    : Number(process.env.INFERENCE_DAILY_REQUEST_LIMIT || 0);
-  if (dailyLimit > 0) {
-    const start = new Date();
-    start.setUTCHours(0, 0, 0, 0);
-    const requests = store.data.usage.filter(
-      event =>
-        event.userId === userId &&
-        event.endpoint === '/v1/chat/completions' &&
-        Date.parse(event.createdAt) >= start.getTime(),
-    ).length;
-    if (requests >= dailyLimit)
-      return [
-        429,
-        'The daily inference request limit for this account has been reached.',
-        'rate_limit_error',
-        'inference_quota_exceeded',
-      ];
-  }
-
-  return null;
-}
-
 export async function reserveInferenceRequest(userId, keyId = null) {
   const store = await getStore();
   let result = { error: null, reservationId: null };
