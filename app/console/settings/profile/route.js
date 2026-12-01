@@ -22,6 +22,18 @@ export async function POST(request) {
       400,
       options,
     );
+  if (email !== normalizeEmail(user.email)) {
+    return htmlResponse(
+      settingsContent({
+        user,
+        csrf: session.csrf,
+        error: 'Email changes are disabled until email verification is available.',
+      }),
+      'Settings',
+      400,
+      options,
+    );
+  }
   const store = await getStore();
   let conflict = false;
   await store.update(data => {
@@ -31,7 +43,6 @@ export async function POST(request) {
     }
     const stored = data.users.find(item => item.id === user.id);
     stored.displayName = displayName;
-    stored.email = email;
     stored.updatedAt = new Date().toISOString();
   });
   if (conflict)
