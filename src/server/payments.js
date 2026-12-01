@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { plans } from '../content.js';
+import { isSubscriptionActive as isPlanSubscriptionActive } from './plans.js';
 import { getStore } from './store.js';
 
 const plategaMethods = new Set([2, 11]);
@@ -37,8 +38,7 @@ export function anyPaymentProviderConfigured(env = process.env) {
 }
 
 export function isSubscriptionActive(billing, now = Date.now()) {
-  if (!['active', 'trialing'].includes(billing?.status)) return false;
-  return !billing.currentPeriodEnd || Date.parse(billing.currentPeriodEnd) > now;
+  return isPlanSubscriptionActive(billing, now);
 }
 
 export async function createCheckout({ provider, user, plan, origin }) {
