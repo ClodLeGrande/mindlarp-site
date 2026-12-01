@@ -331,7 +331,7 @@ test('owner setup validates input and establishes a persistent session', async t
   assert.equal(response.status, 303);
   assert.match(
     await (await fetch(`${origin}${response.headers.get('location')}`)).text(),
-    /Passwords must match and contain at least 6 characters/,
+    /Passwords must match and contain at least 12 characters/,
   );
   const cookie = await setupOwner(origin);
   response = await fetch(`${origin}/console`, { headers: { Cookie: cookie } });
