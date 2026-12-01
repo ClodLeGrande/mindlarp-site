@@ -1,6 +1,15 @@
 export function checkSameOrigin(request) {
   const configuredUrl = process.env.PUBLIC_URL;
 
+  // Without PUBLIC_URL the expected origin would derive from the client-controlled
+  // Host header; production validation requires PUBLIC_URL, this is defense in depth.
+  if (!configuredUrl && process.env.NODE_ENV === 'production') {
+    return new Response('Forbidden', {
+      status: 403,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  }
+
   let expectedOrigin;
 
   try {

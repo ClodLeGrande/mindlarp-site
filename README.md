@@ -12,7 +12,7 @@ The website, documentation, and developer console for the MindLarp model family 
 - OpenAI-compatible inference API; chat buttons link to your own external interface via `CHAT_URL` (the built-in chat page was removed).
 - Email/password sign-in and registration without email confirmation, alongside Google, GitHub, and Discord OAuth (PKCE for Google).
 - Console with scoped API keys, usage reporting, profile settings, and billing.
-- Platega.io and RollyPay checkout adapters with verified provider webhooks. AliPay and WeChat Pay remain unavailable until merchant-side provider support is confirmed.
+- Platega.io checkout adapter with verified provider webhooks. AliPay and WeChat Pay remain unavailable until merchant-side provider support is confirmed.
 - PostgreSQL persistence with migrations, transactions, constraints, indexes, and row-level security.
 - Local Supabase PostgreSQL-compatible Docker database and a JSON migration path.
 - Atomic JSON storage remains available as a single-process development fallback.
@@ -25,7 +25,7 @@ MindLarp does not include a model runtime. Inference returns a clear `503` until
 - npm
 - Docker with Docker Compose for the local database
 - Optional: an OpenAI-compatible inference endpoint
-- Optional: Google, GitHub, Platega.io, RollyPay, and SMTP credentials
+- Optional: Google, GitHub, Platega.io, and SMTP credentials
 
 ## Quick start
 
@@ -64,7 +64,7 @@ npm run build
 npm start
 ```
 
-The production server defaults to port `3000`; set `PORT=5173` to keep the development port. `check:production` loads `.env` when present and fails before rollout if PostgreSQL, HTTPS, inference quota/entitlement, SMTP TLS, or provider pairings are unsafe. If development reports `EADDRINUSE`, stop the existing process or choose another port with `PORT=5174 npm run dev`.
+`npm start` copies the static assets into `.next/standalone` and runs the standalone server (`output: standalone` does not support `next start`). The production server defaults to port `3000`; set `PORT=5173` to keep the development port. `check:production` loads `.env` when present and fails before rollout if PostgreSQL, HTTPS, inference quota/entitlement, SMTP TLS, or provider pairings are unsafe. If development reports `EADDRINUSE`, stop the existing process or choose another port with `PORT=5174 npm run dev`.
 
 ## Configuration
 
@@ -76,6 +76,7 @@ Next.js loads configuration from `.env`. The migration commands also read `.env`
 | `HOST`                                                                          | No                       | Listen address; defaults to `0.0.0.0`.                                                                                                                                                                            |
 | `PORT`                                                                          | No                       | HTTP port; development default is `5173`.                                                                                                                                                                         |
 | `PUBLIC_URL`                                                                    | Production               | Public origin without a trailing slash. Used for OAuth callbacks, reset links, canonical URLs, and payment redirects.                                                                                             |
+| `TRUST_PROXY`                                                                   | Production               | Set `true` only behind an edge proxy that overwrites `x-real-ip`/`x-forwarded-for`; required in production (or `VERCEL=1`) so rate limiting identifies clients instead of sharing one bucket.                     |
 | `CHAT_URL`                                                                      | No                       | Absolute HTTP(S) URL of your external chat interface. When set, the console sidebar shows a Chat link to it and public “Start chat” buttons point there; otherwise those buttons lead to the console.             |
 | Ruble plan prices                                                               | No                       | Fixed RUB prices for Pro, Plus, and Studio are defined alongside the plans in `src/content.js`.                                                                                                                   |
 | `DATABASE_URL`                                                                  | For PostgreSQL           | Application PostgreSQL connection. When set, it takes precedence over JSON storage. Use a pooler for hosted Supabase.                                                                                             |
@@ -92,7 +93,7 @@ Next.js loads configuration from `.env`. The migration commands also read `.env`
 | `SUPABASE_SECRET_KEY`                                                           | Future integration       | Secret key for server-side Supabase APIs; never expose it to the browser.                                                                                                                                         |
 | `MINDLARP_UPSTREAM_URL`                                                         | For inference            | OpenAI-compatible base URL, for example `https://provider.example/v1`. External production endpoints must use HTTPS.                                                                                              |
 | `MINDLARP_UPSTREAM_KEY`                                                         | If required              | Bearer token sent to the inference provider.                                                                                                                                                                      |
-| `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION`                                          | No                       | Explicit development/private-deployment bypass for subscription checks. In production, either leave this unset and configure Platega.io or RollyPay, or set it deliberately for a trusted non-billing deployment. |
+| `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION`                                          | No                       | Explicit development/private-deployment bypass for subscription checks. In production, either leave this unset and configure Platega.io, or set it deliberately for a trusted non-billing deployment. |
 | `INFERENCE_DAILY_REQUEST_LIMIT`                                                 | For production inference | Positive account-level daily request quota shared across API keys; production validation requires it whenever inference is enabled.                                                                               |
 | `ALLOW_HTTP_UPSTREAM`                                                           | No                       | Explicitly allow a non-local HTTP upstream only on a trusted private network. HTTPS is required otherwise.                                                                                                        |
 | `GOOGLE_CLIENT_ID`                                                              | For Google login         | Google OAuth client ID.                                                                                                                                                                                           |
@@ -102,7 +103,6 @@ Next.js loads configuration from `.env`. The migration commands also read `.env`
 | `DISCORD_CLIENT_ID`                                                             | For Discord login        | Discord OAuth2 application client ID.                                                                                                                                                                             |
 | `DISCORD_CLIENT_SECRET`                                                         | For Discord login        | Discord OAuth2 application client secret.                                                                                                                                                                         |
 | `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`                                         | Optional billing         | Platega merchant credentials.                                                                                                                                                                                     |
-| `ROLLYPAY_API_KEY`, `ROLLYPAY_SIGNING_SECRET`                                   | Optional billing         | RollyPay API key and webhook signing secret.                                                                                                                                                                      |
 | `SMTP_*`                                                                        | Reserved                 | SMTP settings are reserved for future account-recovery delivery; password registration and sign-in do not send confirmation emails.                                                                               |
 
 Do not expose server environment values in browser JavaScript. Console API keys authenticate MindLarp users; `MINDLARP_UPSTREAM_KEY` authenticates this server with its inference provider.
@@ -165,7 +165,7 @@ MINDLARP_UPSTREAM_KEY=your-provider-key
 
 The server proxies requests to `POST https://provider.example/v1/chat/completions`. Available identifiers are `MindLarp-Larp-1` and `MindLarp-Larp-1-Code` (both coming soon); configure matching aliases in the upstream gateway if necessary. Non-stream responses are capped at 1 MiB, and omitted `max_tokens` values default to `4096`.
 
-Production inference is fail-closed. Requests require an active 30-day plan paid through Platega.io or RollyPay unless `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true` is explicitly configured for a trusted non-billing deployment. `INFERENCE_DAILY_REQUEST_LIMIT` is required and is enforced once per account across API keys; API keys are additionally capped at 10 active keys and 120 inference requests per account per minute. A quota check is a launch safeguard, not a replacement for provider-side budgets and metered billing.
+Production inference is fail-closed. Requests require an active 30-day plan paid through Platega.io unless `ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION=true` is explicitly configured for a trusted non-billing deployment. `INFERENCE_DAILY_REQUEST_LIMIT` is required and is enforced once per account across API keys; API keys are additionally capped at 10 active keys and 120 inference requests per account per minute. A quota check is a launch safeguard, not a replacement for provider-side budgets and metered billing.
 
 ```bash
 curl http://localhost:5173/v1/chat/completions \
@@ -189,19 +189,16 @@ For Google, configure an OAuth **Web application** in Google Cloud Console. For 
 
 ## Payment gateways
 
-MindLarp uses Platega.io and RollyPay server-side checkout adapters. Keep all merchant credentials in Vercel Environment Variables or a local `.env`; never commit them or send them in chat.
+MindLarp uses a Platega.io server-side checkout adapter. Keep all merchant credentials in Vercel Environment Variables or a local `.env`; never commit them or send them in chat.
 
 - Platega: set `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`, and optionally `PLATEGA_PAYMENT_METHOD` (2 = SBP QR, 11 = bank card). Callback URL: `https://your-domain.example/webhooks/platega`.
-- RollyPay: set `ROLLYPAY_API_KEY`, `ROLLYPAY_SIGNING_SECRET`, and optionally `ROLLYPAY_PAYMENT_METHOD` (`sbp`, `card`, or `intl_card`). Callback URL: `https://your-domain.example/webhooks/rollypay`.
-
-Both integrations create a hosted checkout and validate payment callbacks before granting access. The webhook validates Platega merchant headers or RollyPay's HMAC-SHA256 signature, checks the plan amount and currency, ignores test payments, and records event IDs to prevent duplicate activation.
+The integration creates a hosted checkout and validates payment callbacks before granting access. The webhook validates Platega merchant headers, checks the plan amount and currency, ignores test payments, and records event IDs to prevent duplicate activation.
 
 Each successful payment grants 30 days of access. Automatic recurring renewal is not enabled; customers renew manually in Console → Billing. AliPay and WeChat Pay adapter scaffolds are present in `src/server/payment-methods/`, with a shared hosted-checkout contract and strict checkout URL validation. They remain disabled until the adult merchant owner selects a provider and its official API contract is implemented, including signature-verified webhooks. See `docs/payments/alipay-wechatpay-scaffold.md`.
 
 Current provider API documentation:
 
 - Platega: https://docs.platega.io/
-- RollyPay: https://docs.rollypay.io/api/overview/
 
 Use test mode first. A legal adult/business owner must complete merchant onboarding and any required verification; do not bypass provider age, identity, or compliance checks.
 
@@ -252,10 +249,10 @@ test/                    HTTP and real PostgreSQL integration tests
 - Serve through HTTPS and set `NODE_ENV=production` and the correct origin-only `PUBLIC_URL`.
 - Keep secrets in a deployment secret manager; never commit `.env` or publish a `.next/standalone` directory built on a workstation.
 - Put Node.js behind a reverse proxy with request limits and timeouts. The proxy must terminate public access to direct Node/PostgreSQL ports and overwrite client-supplied `X-Real-IP`/`X-Forwarded-For` before `TRUST_PROXY=true` is enabled.
-- Add a shared Redis/PostgreSQL-backed rate limiter before horizontal or high-risk public launch. The built-in limiter is process-local and is only a single-instance safeguard.
-- Treat PostgreSQL scaling as a launch gate: the current store refreshes and serializes broad application state. Run a realistic load test and keep one application replica until the data path is refactored into targeted SQL queries.
+- Rate limits are shared through PostgreSQL when `DATABASE_URL` is set; the JSON fallback keeps a process-local limiter suitable only for a single-instance deployment.
+- Treat PostgreSQL scaling as a launch gate: reads are skipped while the store version is unchanged, but writes still serialize broad application state under one advisory lock. Run a realistic load test before adding replicas.
 - Create the owner through `/setup` before opening traffic. Password registration is open to users after the initial owner is created; configure Google, GitHub, and Discord credentials if social sign-in is also desired.
 - Configure model aliases, provider-side budgets/quotas, `INFERENCE_DAILY_REQUEST_LIMIT`, and either a configured payment provider or an explicit non-billing inference override. Do not present quota accounting as metered invoicing.
 - Define usage retention and deletion policies and review the placeholder legal page.
 - Review all model, price, status, trusted-company, and social-link content before launch.
-- Test OAuth callbacks, live-mode Platega/RollyPay checkout and webhooks, provider errors, and Docker/container smoke checks on the public domain before accepting users.
+- Test OAuth callbacks, live-mode Platega checkout and webhooks, provider errors, and Docker/container smoke checks on the public domain before accepting users.

@@ -11,7 +11,7 @@ export const termsEn = {
       clauses: [
         {
           number: '1.1',
-          text: 'This offer (hereinafter referred to as the "Agreement") governs the relationship between the Provider and the Customer in connection with the provision by the Provider of digital goods and/or services through the MindLarp online service using third-party payment providers, including Platega.io and RollyPay (hereinafter referred to as the "Service").',
+          text: 'This offer (hereinafter referred to as the "Agreement") governs the relationship between the Provider and the Customer in connection with the provision by the Provider of digital goods and/or services through the MindLarp online service using third-party payment providers, including Platega.io (hereinafter referred to as the "Service").',
         },
         {
           number: '1.2',

@@ -37,7 +37,7 @@ export async function POST(request) {
 
   const provider = body.get('provider');
   const plan = plans.find(item => item.id === body.get('planId'));
-  if (!plan || !['platega', 'rollypay'].includes(provider) || !providers[provider]) {
+  if (!plan || provider !== 'platega' || !providers[provider]) {
     return htmlResponse(
       billingContent({
         ...options,

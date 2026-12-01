@@ -54,7 +54,9 @@ export class Store {
     await rename(temporary, this.filePath);
   }
 
-  cleanExpiredSessions(now = Date.now()) {
-    this.data.sessions = this.data.sessions.filter(session => Date.parse(session.expiresAt) > now);
+  async cleanExpiredSessions(now = Date.now()) {
+    await this.update(data => {
+      data.sessions = data.sessions.filter(session => Date.parse(session.expiresAt) > now);
+    });
   }
 }

@@ -1,10 +1,9 @@
-import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { plans } from '../content.js';
 import { isSubscriptionActive as isPlanSubscriptionActive } from './plans.js';
 import { getStore } from './store.js';
 
 const plategaMethods = new Set([2, 11]);
-const rollyPayMethods = new Set(['sbp', 'card', 'intl_card']);
 
 function equalSecret(actual, expected) {
   if (!actual || !expected) return false;
@@ -13,11 +12,10 @@ function equalSecret(actual, expected) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function safeCheckoutUrl(value, provider) {
+function safeCheckoutUrl(value) {
   try {
     const url = new URL(value);
-    const allowed = provider === 'platega' ? ['pay.platega.io'] : ['pay.rollypay.io'];
-    return url.protocol === 'https:' && allowed.includes(url.hostname) ? url.toString() : '';
+    return url.protocol === 'https:' && url.hostname === 'pay.platega.io' ? url.toString() : '';
   } catch {
     return '';
   }
@@ -26,7 +24,6 @@ function safeCheckoutUrl(value, provider) {
 export function paymentProviderStatus(env = process.env) {
   return {
     platega: Boolean(env.PLATEGA_MERCHANT_ID && env.PLATEGA_SECRET),
-    rollypay: Boolean(env.ROLLYPAY_API_KEY && env.ROLLYPAY_SIGNING_SECRET),
     alipay: false,
     wechatPay: false,
   };
@@ -34,7 +31,7 @@ export function paymentProviderStatus(env = process.env) {
 
 export function anyPaymentProviderConfigured(env = process.env) {
   const providers = paymentProviderStatus(env);
-  return providers.platega || providers.rollypay;
+  return providers.platega;
 }
 
 export function isSubscriptionActive(billing, now = Date.now()) {
@@ -98,38 +95,10 @@ export async function createCheckout({ provider, user, plan, origin }) {
       signal: AbortSignal.timeout(15000),
     });
     const data = await response.json().catch(() => ({}));
-    const url = safeCheckoutUrl(data.redirect, 'platega');
+    const url = safeCheckoutUrl(data.redirect);
     if (!response.ok || !url || !data.transactionId)
       throw new Error('Platega did not create a valid checkout session.');
     return { provider, paymentId: data.transactionId, url };
-  }
-
-  if (provider === 'rollypay') {
-    const apiKey = process.env.ROLLYPAY_API_KEY;
-    const method = process.env.ROLLYPAY_PAYMENT_METHOD || 'card';
-    if (!apiKey || !rollyPayMethods.has(method))
-      throw new Error('RollyPay is not configured for an allowed payment method.');
-    await savePendingPayment({ userId: user.id, provider, plan, orderId });
-    const response = await fetch('https://rollypay.io/api/v1/payments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, 'X-Nonce': randomUUID() },
-      body: JSON.stringify({
-        amount: plan.rubPrice.toFixed(2),
-        payment_currency: 'RUB',
-        payment_method: method,
-        order_id: encodeRollyPayOrderId({ userId: user.id, planId: plan.id, orderId }),
-        description: `MindLarp ${plan.name} plan`,
-        success_redirect_url: successUrl,
-        fail_redirect_url: cancelUrl,
-        metadata: { userId: user.id, planId: plan.id, orderId },
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = await response.json().catch(() => ({}));
-    const url = safeCheckoutUrl(data.pay_url, 'rollypay');
-    if (!response.ok || !url || !data.payment_id)
-      throw new Error('RollyPay did not create a valid checkout session.');
-    return { provider, paymentId: data.payment_id, url };
   }
 
   throw new Error('Unsupported payment provider.');
@@ -140,24 +109,6 @@ export async function verifyPlategaCallback(request, rawBody) {
     equalSecret(request.headers.get('x-merchantid'), process.env.PLATEGA_MERCHANT_ID) &&
     equalSecret(request.headers.get('x-secret'), process.env.PLATEGA_SECRET)
   );
-}
-
-export function verifyRollyPayCallback(rawBody, timestamp, signature, secret, now = Date.now()) {
-  if (!timestamp || !signature || !secret || !/^\d+$/.test(timestamp)) return false;
-  const timestampMs = Number(timestamp) * 1000;
-  if (!Number.isFinite(timestampMs) || Math.abs(now - timestampMs) > 5 * 60 * 1000) return false;
-  const expected = createHmac('sha256', secret).update(`${timestamp}.${rawBody}`).digest('hex');
-  return equalSecret(signature.toLowerCase(), expected);
-}
-
-export function encodeRollyPayOrderId({ userId, planId, orderId }) {
-  return `ml_${userId}_${planId}_${orderId}`;
-}
-
-export function decodeRollyPayOrderId(value) {
-  const match = /^ml_([0-9a-f-]{36})_(pro|plus|studio)_([0-9a-f-]{36})$/i.exec(String(value || ''));
-  if (!match) return null;
-  return { userId: match[1], planId: match[2].toLowerCase(), orderId: match[3] };
 }
 
 export function decodePaymentPayload(value) {

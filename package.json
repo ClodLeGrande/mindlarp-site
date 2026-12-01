@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "next dev -H ${HOST:-0.0.0.0} -p ${PORT:-5173}",
     "build": "next build",
-    "start": "next start -H ${HOST:-0.0.0.0} -p ${PORT:-3000}",
+    "start": "node scripts/start.js",
     "db:up": "docker compose up -d postgres",
     "db:migrate": "node --env-file-if-exists=.env scripts/migrate.js",
     "db:import": "node --env-file-if-exists=.env scripts/import-json.js",

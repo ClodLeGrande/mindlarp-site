@@ -14,7 +14,8 @@ export default async function Page({ searchParams }) {
   const query = await searchParams;
   const errors = {
     invalid: 'Check your name and email. Passwords must match and contain at least 12 characters.',
-    exists: 'An account with this email already exists. Sign in instead.',
+    unavailable:
+      'We could not create an account with these details. Try signing in instead, or contact support.',
     consent: 'You must accept the Terms of Service and Privacy Policy to create an account.',
     limit: 'Too many registration attempts. Try again later.',
   };

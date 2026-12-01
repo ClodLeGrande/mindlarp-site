@@ -10,4 +10,17 @@ export async function register() {
   );
   validateProductionConfig();
   reportProductionStorage();
+
+  const { getStore } = await import('./src/server/store.js');
+  const { cleanExpiredRateLimits } = await import('./src/server/rate-limit.js');
+  const cleanup = async () => {
+    try {
+      const store = await getStore();
+      await store.cleanExpiredSessions();
+      await cleanExpiredRateLimits();
+    } catch (error) {
+      console.error(`Scheduled cleanup failed: ${error.message}`);
+    }
+  };
+  setInterval(cleanup, 60 * 60 * 1000).unref();
 }

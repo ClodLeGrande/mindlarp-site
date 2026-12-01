@@ -8,14 +8,14 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
-  const unauthenticatedRate = consumeRateLimit(request, 'inference-auth', {
+  const unauthenticatedRate = await consumeRateLimit(request, 'inference-auth', {
     limit: 60,
     windowMs: 60_000,
   });
   if (!unauthenticatedRate.allowed) return rateLimitError(unauthenticatedRate);
   const auth = await apiKeyAuth(request, 'inference:write');
   if (auth.error) return apiError(...auth.error);
-  const rate = consumeRateLimit(request, 'inference', {
+  const rate = await consumeRateLimit(request, 'inference', {
     limit: 120,
     windowMs: 60_000,
     identifier: auth.key.userId,
@@ -97,7 +97,7 @@ export async function POST(request) {
             : {}),
         },
         body: JSON.stringify(upstreamBody),
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(body.stream ? 600_000 : 60_000),
       },
     );
     if (body.stream && response.ok && response.body) {
@@ -108,10 +108,54 @@ export async function POST(request) {
         model: model.id,
         status: response.status,
       });
-      return new Response(response.body, {
+      const maxStreamBytes = 8 * 1024 * 1024;
+      const decoder = new TextDecoder();
+      let receivedBytes = 0;
+      let lineBuffer = '';
+      let streamUsage = null;
+      const capped = response.body.pipeThrough(
+        new TransformStream({
+          async transform(chunk, controller) {
+            receivedBytes += chunk.byteLength;
+            if (receivedBytes > maxStreamBytes) {
+              await recordUsage({
+                key: auth.key,
+                reservationId,
+                endpoint: '/v1/chat/completions',
+                model: model.id,
+                status: 502,
+              });
+              controller.error(new Error('The inference stream exceeded the size limit.'));
+              return;
+            }
+            lineBuffer += decoder.decode(chunk, { stream: true });
+            const lines = lineBuffer.split('\n');
+            lineBuffer = lines.pop();
+            for (const line of lines) {
+              if (!line.startsWith('data:')) continue;
+              try {
+                const parsed = JSON.parse(line.slice(5).trim());
+                if (Number.isFinite(parsed?.usage?.total_tokens)) streamUsage = parsed.usage;
+              } catch {}
+            }
+            controller.enqueue(chunk);
+          },
+          async flush() {
+            await recordUsage({
+              key: auth.key,
+              reservationId,
+              endpoint: '/v1/chat/completions',
+              model: model.id,
+              status: response.status,
+              usage: streamUsage,
+            });
+          },
+        }),
+      );
+      return new Response(capped, {
         status: response.status,
         headers: {
-          'Content-Type': response.headers.get('content-type') || 'text/event-stream',
+          'Content-Type': 'text/event-stream; charset=utf-8',
           'Cache-Control': 'no-store',
         },
       });

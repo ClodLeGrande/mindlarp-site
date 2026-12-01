@@ -6,7 +6,7 @@ export function proxy(request) {
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ''}`,
-    "style-src 'self' 'unsafe-inline'",
+    `style-src 'self'${development ? " 'unsafe-inline'" : ''}`,
     "font-src 'self'",
     "img-src 'self' data:",
     `connect-src 'self'${development ? ' ws:' : ''}`,
@@ -15,7 +15,7 @@ export function proxy(request) {
     "base-uri 'self'",
     // Hosted payment providers are reached via a 303 redirect from our form POST;
     // Chromium enforces form-action on that redirect hop too.
-    "form-action 'self' https://pay.platega.io https://pay.rollypay.io",
+    "form-action 'self' https://pay.platega.io",
   ].join('; ');
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
@@ -24,7 +24,8 @@ export function proxy(request) {
   response.headers.set('Cache-Control', 'no-store');
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
-  if (!development) response.headers.set('Strict-Transport-Security', 'max-age=31536000');
+  if (!development)
+    response.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   return response;
 }
 

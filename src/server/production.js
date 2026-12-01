@@ -58,7 +58,12 @@ export function validateProductionConfig(env = process.env) {
   ) {
     errors.push('DATABASE_POOL_SIZE must be an integer between 1 and 100.');
   }
-  for (const provider of ['GOOGLE', 'GITHUB']) {
+  if (env.TRUST_PROXY !== 'true' && env.VERCEL !== '1') {
+    errors.push(
+      'TRUST_PROXY=true (or Vercel) is required in production so rate limiting can identify clients. The edge proxy must overwrite x-real-ip/x-forwarded-for; otherwise all clients share one rate-limit bucket.',
+    );
+  }
+  for (const provider of ['GOOGLE', 'GITHUB', 'DISCORD']) {
     if (Boolean(env[`${provider}_CLIENT_ID`]) !== Boolean(env[`${provider}_CLIENT_SECRET`])) {
       errors.push(
         `${provider}_CLIENT_ID and ${provider}_CLIENT_SECRET must be configured together.`,
@@ -71,13 +76,6 @@ export function validateProductionConfig(env = process.env) {
   const plategaMethod = Number(env.PLATEGA_PAYMENT_METHOD || 11);
   if (env.PLATEGA_PAYMENT_METHOD && ![2, 11].includes(plategaMethod)) {
     errors.push('PLATEGA_PAYMENT_METHOD must be 2 (SBP QR) or 11 (bank card).');
-  }
-  if (Boolean(env.ROLLYPAY_API_KEY) !== Boolean(env.ROLLYPAY_SIGNING_SECRET)) {
-    errors.push('ROLLYPAY_API_KEY and ROLLYPAY_SIGNING_SECRET must be configured together.');
-  }
-  const rollyPayMethod = env.ROLLYPAY_PAYMENT_METHOD || 'card';
-  if (!['sbp', 'card', 'intl_card'].includes(rollyPayMethod)) {
-    errors.push('ROLLYPAY_PAYMENT_METHOD must be sbp, card, or intl_card.');
   }
   for (const plan of ['PRO', 'PLUS', 'STUDIO']) {
     const limit = env[`INFERENCE_DAILY_REQUEST_LIMIT_${plan}`];

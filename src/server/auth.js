@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { hashPassword, hashToken, randomToken, safeEqual, verifyPassword } from '../security.js';
+import {
+  hashPassword,
+  hashToken,
+  passwordNeedsRehash,
+  randomToken,
+  safeEqual,
+  verifyPassword,
+} from '../security.js';
 import { getStore } from './store.js';
 
 const sessionDuration = 12 * 60 * 60 * 1000;
@@ -119,6 +126,7 @@ export async function createPasswordUser({
       identities: [],
       passwordSalt: passwordRecord.salt,
       passwordHash: passwordRecord.hash,
+      passwordParams: passwordRecord.params,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -200,4 +208,4 @@ export async function findOrCreateOAuthUser(identity) {
   return user;
 }
 
-export { hashPassword, hashToken, randomToken, safeEqual, verifyPassword };
+export { hashPassword, hashToken, passwordNeedsRehash, randomToken, safeEqual, verifyPassword };

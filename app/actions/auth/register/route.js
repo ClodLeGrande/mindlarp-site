@@ -14,7 +14,7 @@ export async function POST(request) {
   const originError = checkSameOrigin(request);
   if (originError) return originError;
 
-  const rate = consumeRateLimit(request, 'register', { limit: 5, windowMs: 15 * 60_000 });
+  const rate = await consumeRateLimit(request, 'register', { limit: 5, windowMs: 15 * 60_000 });
   if (!rate.allowed) return formRedirect(request, '/register?error=limit');
 
   const { body, error } = await readForm(request);
@@ -44,7 +44,7 @@ export async function POST(request) {
     password,
     requireExistingUser: true,
   });
-  if (!user) return formRedirect(request, '/register?error=exists');
+  if (!user) return formRedirect(request, '/register?error=unavailable');
 
   const session = await createSession(user.id);
   return setSessionCookie(formRedirect(request, '/console'), session.token);

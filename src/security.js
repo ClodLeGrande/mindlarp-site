@@ -11,16 +11,26 @@ export function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
 }
 
+// OWASP-recommended scrypt cost; maxmem must exceed 128 * N * r bytes.
+const passwordScryptParams = { N: 131072, r: 8, p: 1 };
+const scryptOptions = params => ({ ...params, maxmem: 256 * 1024 * 1024 });
+const legacyScryptParams = { N: 16384, r: 8, p: 1 };
+
 export async function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
-  const derived = await scrypt(password, salt, 64);
-  return { salt, hash: derived.toString('hex') };
+  const derived = await scrypt(password, salt, 64, scryptOptions(passwordScryptParams));
+  return { salt, hash: derived.toString('hex'), params: { ...passwordScryptParams } };
 }
 
-export async function verifyPassword(password, salt, expectedHash) {
-  const derived = await scrypt(password, salt, 64);
+export async function verifyPassword(password, salt, expectedHash, params = null) {
+  const options = params?.N ? scryptOptions(params) : legacyScryptParams;
+  const derived = await scrypt(password, salt, 64, options);
   const expected = Buffer.from(expectedHash, 'hex');
   return expected.length === derived.length && timingSafeEqual(derived, expected);
+}
+
+export function passwordNeedsRehash(params) {
+  return !params?.N || params.N < passwordScryptParams.N;
 }
 
 export function safeEqual(left, right) {

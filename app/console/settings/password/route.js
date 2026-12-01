@@ -35,7 +35,12 @@ export async function POST(request) {
   if (
     user.passwordHash &&
     (typeof body.get('currentPassword') !== 'string' ||
-      !(await verifyPassword(body.get('currentPassword'), user.passwordSalt, user.passwordHash)))
+      !(await verifyPassword(
+        body.get('currentPassword'),
+        user.passwordSalt,
+        user.passwordHash,
+        user.passwordParams,
+      )))
   )
     return htmlResponse(
       settingsContent({ user, csrf: session.csrf, error: 'Current password is incorrect.' }),
@@ -51,6 +56,7 @@ export async function POST(request) {
     const stored = data.users.find(item => item.id === user.id);
     stored.passwordSalt = passwordRecord.salt;
     stored.passwordHash = passwordRecord.hash;
+    stored.passwordParams = passwordRecord.params;
     stored.updatedAt = new Date().toISOString();
     data.sessions = data.sessions.filter(item => item.userId !== user.id || item.id === session.id);
     const currentSession = data.sessions.find(item => item.id === session.id);

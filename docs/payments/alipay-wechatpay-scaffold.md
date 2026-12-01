@@ -2,7 +2,7 @@
 
 Status: **adapter scaffold only — not enabled for live payments**.
 
-The current MindLarp checkout supports Platega and RollyPay. Their configured methods do not establish that the merchant account can process AliPay or WeChat Pay. This scaffold creates a safe integration seam without inventing undocumented endpoints, request signatures, callback headers, or checkout domains.
+The current MindLarp checkout supports Platega. Its configured methods do not establish that the merchant account can process AliPay or WeChat Pay. This scaffold creates a safe integration seam without inventing undocumented endpoints, request signatures, callback headers, or checkout domains.
 
 ## Files
 

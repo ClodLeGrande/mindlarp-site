@@ -6,7 +6,7 @@ import { apiError, json } from '@/src/server/responses.js';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
-  const rate = consumeRateLimit(request, 'models-auth', { limit: 60, windowMs: 60_000 });
+  const rate = await consumeRateLimit(request, 'models-auth', { limit: 60, windowMs: 60_000 });
   if (!rate.allowed) return apiError(429, 'Too many requests. Try again later.', 'rate_limit_error', 'rate_limit_exceeded');
   const auth = await apiKeyAuth(request, 'models:read');
   if (auth.error) return apiError(...auth.error);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createPool } from '../src/server/database.js';
 import { PostgresStore } from '../src/postgres-store.js';
+import { clearRateLimit, consumeRateLimit } from '../src/server/rate-limit.js';
 
 const administratorUrl = process.env.TEST_DATABASE_URL;
 
@@ -96,6 +97,8 @@ test(
 
     const second = await new PostgresStore(pool).init();
     assert.equal(second.data.users[0].email, 'postgres@example.com');
+    assert.equal(second.data.users[0].passwordParams, null);
+    assert.deepEqual(second.data.users[0].usageCounters, {});
     assert.equal(second.data.conversations[0].messages[0].content, 'Hello');
     assert.ok(second.data.conversations[0].createdAt);
     assert.equal(second.data.keys[0].scopes[0], 'models:read');
@@ -121,13 +124,44 @@ test(
 
     const tables = await pool.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name = ANY($1)",
-      [['users', 'sessions', 'api_keys', 'usage_events', 'conversations', 'password_resets']],
+      [
+        [
+          'users',
+          'sessions',
+          'api_keys',
+          'usage_events',
+          'conversations',
+          'password_resets',
+          'rate_limits',
+          'store_state',
+        ],
+      ],
     );
-    assert.equal(tables.rowCount, 6);
+    assert.equal(tables.rowCount, 8);
     const rls = await pool.query(
       "SELECT count(*)::integer AS count FROM pg_tables WHERE schemaname = 'public' AND rowsecurity = true AND tablename <> 'schema_migrations'",
     );
-    assert.equal(rls.rows[0].count, 6);
+    assert.equal(rls.rows[0].count, 8);
+
+    const previousDatabaseUrl = process.env.DATABASE_URL;
+    const previousGlobalPool = globalThis.__mindLarpDatabase;
+    process.env.DATABASE_URL = url.toString();
+    delete globalThis.__mindLarpDatabase;
+    try {
+      const request = new Request('https://mindlarp.example/login');
+      const options = { limit: 1, windowMs: 60000, identifier: 'postgres@example.com' };
+      assert.equal((await consumeRateLimit(request, 'pg-test', options)).allowed, true);
+      assert.equal((await consumeRateLimit(request, 'pg-test', options)).allowed, false);
+      await clearRateLimit(request, 'pg-test', 'postgres@example.com');
+      assert.equal((await consumeRateLimit(request, 'pg-test', options)).allowed, true);
+    } finally {
+      const limiterPool = globalThis.__mindLarpDatabase;
+      if (previousDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousDatabaseUrl;
+      if (previousGlobalPool === undefined) delete globalThis.__mindLarpDatabase;
+      else globalThis.__mindLarpDatabase = previousGlobalPool;
+      if (limiterPool && limiterPool !== previousGlobalPool) await limiterPool.end();
+    }
     const legacyShape = await pool.query(
       "SELECT count(*)::integer AS count FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'data' AND data_type = 'jsonb'",
     );

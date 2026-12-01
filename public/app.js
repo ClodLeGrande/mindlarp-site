@@ -9,6 +9,11 @@ export function initializePage() {
     navToggle.setAttribute('aria-expanded', String(open));
   });
 
+  document.querySelectorAll('.chart-bar[data-height]').forEach((bar) => {
+    bar.style.height = `${bar.dataset.height}%`;
+  });
+  document.querySelectorAll('.range-picker select').forEach((select) => on(select, 'change', () => select.form?.submit()));
+
   document.querySelectorAll('[data-open-dialog]').forEach((button) => on(button, 'click', () => {
     const dialog = document.getElementById(button.dataset.openDialog);
     if (dialog instanceof HTMLDialogElement) dialog.showModal();

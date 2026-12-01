@@ -55,6 +55,28 @@ export function getUsageStats(store, userId, days, now = Date.now()) {
   };
 }
 
+// Event retention is capped for display, so quota accounting uses a separate
+// per-day counter that survives event pruning.
+function dailyUsageCounter(data, userId, now = new Date()) {
+  const user = data.users.find(item => item.id === userId);
+  if (!user) return null;
+  user.usageCounters ||= {};
+  const dayKey = now.toISOString().slice(0, 10);
+  const cutoff = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  for (const key of Object.keys(user.usageCounters)) {
+    if (key < cutoff) delete user.usageCounters[key];
+  }
+  if (user.usageCounters[dayKey] === undefined) {
+    user.usageCounters[dayKey] = data.usage.filter(
+      event =>
+        event.userId === userId &&
+        event.endpoint === '/v1/chat/completions' &&
+        event.createdAt.slice(0, 10) === dayKey,
+    ).length;
+  }
+  return { user, dayKey };
+}
+
 export async function reserveInferenceRequest(userId, keyId = null) {
   const store = await getStore();
   let result = { error: null, reservationId: null };
@@ -86,14 +108,8 @@ export async function reserveInferenceRequest(userId, keyId = null) {
     const dailyLimit = plan
       ? planDailyLimit(plan)
       : Number(process.env.INFERENCE_DAILY_REQUEST_LIMIT || 0);
-    const start = new Date();
-    start.setUTCHours(0, 0, 0, 0);
-    const requests = data.usage.filter(
-      event =>
-        event.userId === userId &&
-        event.endpoint === '/v1/chat/completions' &&
-        Date.parse(event.createdAt) >= start.getTime(),
-    ).length;
+    const counter = dailyUsageCounter(data, userId);
+    const requests = counter ? counter.user.usageCounters[counter.dayKey] : 0;
 
     if (dailyLimit > 0 && requests >= dailyLimit) {
       result.error = [
@@ -105,6 +121,7 @@ export async function reserveInferenceRequest(userId, keyId = null) {
       return;
     }
 
+    if (counter) counter.user.usageCounters[counter.dayKey] = requests + 1;
     const reservation = {
       id: randomUUID(),
       keyId,
@@ -170,6 +187,10 @@ export async function recordUsage({
         createdAt: new Date().toISOString(),
       };
       data.usage.unshift(event);
+      if (endpoint === '/v1/chat/completions') {
+        const counter = dailyUsageCounter(data, key?.userId || userId);
+        if (counter) counter.user.usageCounters[counter.dayKey] += 1;
+      }
     }
     const ownerId = key?.userId || userId;
     const retainedIds = new Set(

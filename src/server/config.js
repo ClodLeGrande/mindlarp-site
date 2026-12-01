@@ -28,8 +28,5 @@ export function smtpConfig() {
 }
 
 export function billingConfigured() {
-  return Boolean(
-    (process.env.PLATEGA_MERCHANT_ID && process.env.PLATEGA_SECRET) ||
-      (process.env.ROLLYPAY_API_KEY && process.env.ROLLYPAY_SIGNING_SECRET),
-  );
+  return Boolean(process.env.PLATEGA_MERCHANT_ID && process.env.PLATEGA_SECRET);
 }

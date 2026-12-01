@@ -24,9 +24,6 @@ const configurationKeys = [
   'PLATEGA_MERCHANT_ID',
   'PLATEGA_SECRET',
   'PLATEGA_PAYMENT_METHOD',
-  'ROLLYPAY_API_KEY',
-  'ROLLYPAY_SIGNING_SECRET',
-  'ROLLYPAY_PAYMENT_METHOD',
   'SMTP_HOST',
   'SMTP_PORT',
   'SMTP_SECURE',
@@ -66,22 +63,23 @@ async function startApp(t, options = {}) {
   await close(probe);
   const origin = `http://127.0.0.1:${port}`;
   const blankConfiguration = Object.fromEntries(configurationKeys.map(key => [key, '']));
-  const child = spawn(
-    process.execPath,
-    ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', String(port)],
-    {
-      cwd: root,
-      env: {
-        ...process.env,
-        ...blankConfiguration,
-        NODE_ENV: 'production',
-        NEXT_TELEMETRY_DISABLED: '1',
-        ALLOW_JSON_PRODUCTION: 'true',
-        ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION: 'false',
-        INFERENCE_DAILY_REQUEST_LIMIT: '1000',
-        DATA_FILE: dataFile,
-        PUBLIC_URL: origin,
-        MINDLARP_UPSTREAM_URL: options.upstreamUrl || '',
+  const child = spawn(process.execPath, ['scripts/start.js'], {
+    cwd: root,
+    env: {
+      ...process.env,
+      ...blankConfiguration,
+      NODE_ENV: 'production',
+      NEXT_TELEMETRY_DISABLED: '1',
+      ALLOW_JSON_PRODUCTION: 'true',
+      ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION: 'false',
+      INFERENCE_DAILY_REQUEST_LIMIT: '1000',
+      DATA_FILE: dataFile,
+      PUBLIC_URL: origin,
+      HOST: '127.0.0.1',
+      PORT: String(port),
+      TRUST_PROXY: 'true',
+      VERCEL: '',
+      MINDLARP_UPSTREAM_URL: options.upstreamUrl || '',
         ...Object.fromEntries(
           Object.entries(options.env || {}).map(([key, value]) => [key, String(value)]),
         ),
@@ -259,7 +257,6 @@ test('public pages, assets, SEO, trust strip, and health work on Next.js', async
   assert.deepEqual(await (await fetch(`${origin}/health`)).json(), {
     status: 'ok',
     service: 'mindlarp-site',
-    database: 'json',
   });
   const response = await fetch(`${origin}/`);
   const html = await response.text();
@@ -271,7 +268,12 @@ test('public pages, assets, SEO, trust strip, and health work on Next.js', async
   assert.match(response.headers.get('content-security-policy'), /strict-dynamic/);
   assert.match(
     response.headers.get('content-security-policy'),
-    /form-action 'self' https:\/\/pay\.platega\.io https:\/\/pay\.rollypay\.io/,
+    /form-action 'self' https:\/\/pay\.platega\.io/,
+  );
+  assert.doesNotMatch(response.headers.get('content-security-policy'), /style-src[^;]*unsafe-inline/);
+  assert.match(
+    response.headers.get('strict-transport-security'),
+    /max-age=31536000; includeSubDomains/,
   );
   assert.match(html, /\u00A9 2026 ClodLeGrande/);
   for (const name of ['GitHub', 'YouTube', 'Hugging Face', 'Telegram', 'Discord'])
@@ -510,7 +512,7 @@ test('configured upstream completions proxy JSON and streams with usage accounti
   assert.equal(data.usage.find(event => event.model === 'MindLarp-Larp-1-Code').status, 200);
 });
 
-test('billing shows Platega and RollyPay and keeps checkout disabled until configured', async t => {
+test('billing shows Platega and keeps checkout disabled until configured', async t => {
   const { origin } = await startApp(t);
   const cookie = await setupOwner(origin);
   const html = await (await fetch(`${origin}/console`, { headers: { Cookie: cookie } })).text();
@@ -521,7 +523,7 @@ test('billing shows Platega and RollyPay and keeps checkout disabled until confi
   for (const text of ['>Pro<', '>Plus<', '>Studio<', '\\$19', '\\$79', '\\$199'])
     assert.match(billingHtml, new RegExp(text));
   assert.match(billingHtml, /Pay with Platega\.io/);
-  assert.match(billingHtml, /Pay with RollyPay/);
+  assert.doesNotMatch(billingHtml, /RollyPay/);
   assert.match(billingHtml, /AliPay/);
   assert.match(billingHtml, /WeChat Pay/);
   assert.equal(
@@ -536,7 +538,7 @@ test('billing shows Platega and RollyPay and keeps checkout disabled until confi
     400,
   );
   assert.equal((await post(origin, '/webhooks/platega', {})).status, 401);
-  assert.equal((await post(origin, '/webhooks/rollypay', {})).status, 401);
+  assert.equal((await post(origin, '/webhooks/rollypay', {})).status, 404);
 });
 
 test('email/password registration and login work without email confirmation while logout works', async t => {

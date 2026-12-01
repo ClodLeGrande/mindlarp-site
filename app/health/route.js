@@ -4,14 +4,10 @@ import { getStore } from '@/src/server/store.js';
 
 export async function GET() {
   try {
-    if (process.env.DATABASE_URL) {
-      await getStore();
-      await getDatabase().query('SELECT 1');
-      return json({ status: 'ok', service: 'mindlarp-site', database: 'postgresql' });
-    }
     await getStore();
-    return json({ status: 'ok', service: 'mindlarp-site', database: 'json' });
+    if (process.env.DATABASE_URL) await getDatabase().query('SELECT 1');
+    return json({ status: 'ok', service: 'mindlarp-site' });
   } catch {
-    return json({ status: 'error', service: 'mindlarp-site', database: 'unavailable' }, 503);
+    return json({ status: 'error', service: 'mindlarp-site' }, 503);
   }
 }

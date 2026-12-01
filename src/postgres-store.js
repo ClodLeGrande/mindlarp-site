@@ -11,12 +11,14 @@ const definitions = {
       role: 'role',
       passwordSalt: 'password_salt',
       passwordHash: 'password_hash',
+      passwordParams: 'password_params',
       identities: 'identities',
       billing: 'billing',
+      usageCounters: 'usage_counters',
       createdAt: 'created_at',
       updatedAt: 'updated_at',
     },
-    json: ['identities', 'billing'],
+    json: ['identities', 'billing', 'passwordParams', 'usageCounters'],
   },
   sessions: {
     table: 'sessions',
@@ -113,9 +115,13 @@ function valuesFor(definition, item) {
       value = new Date().toISOString();
     if (property === 'updatedAt' && definition.table === 'conversations')
       value = new Date().toISOString();
-    return definition.json?.includes(property)
-      ? JSON.stringify(value ?? (property === 'billing' ? {} : []))
-      : value;
+    const jsonFallback =
+      property === 'billing' || property === 'usageCounters'
+        ? {}
+        : property === 'passwordParams'
+          ? null
+          : [];
+    return definition.json?.includes(property) ? JSON.stringify(value ?? jsonFallback) : value;
   });
 }
 
@@ -124,6 +130,12 @@ export class PostgresStore {
     this.pool = pool;
     this.data = emptyData();
     this.writeQueue = Promise.resolve();
+    this.cachedVersion = null;
+  }
+
+  async storeVersion(client = this.pool) {
+    const result = await client.query('SELECT version FROM store_state WHERE id = 1');
+    return Number(result.rows[0]?.version ?? 0);
   }
 
   async init() {
@@ -145,7 +157,13 @@ export class PostgresStore {
   }
 
   async refresh() {
+    // Read the version before the snapshot: a concurrent write that lands
+    // during the read leaves cachedVersion behind, forcing the next refresh
+    // to reload instead of serving a stale snapshot.
+    const version = await this.storeVersion();
+    if (this.cachedVersion === version) return this;
     this.data = await this.read();
+    this.cachedVersion = version;
     return this;
   }
 
@@ -192,8 +210,10 @@ export class PostgresStore {
             );
           }
         }
+        await client.query('UPDATE store_state SET version = version + 1 WHERE id = 1');
         await client.query('COMMIT');
         this.data = data;
+        this.cachedVersion = await this.storeVersion();
         return result;
       } catch (error) {
         await client.query('ROLLBACK');

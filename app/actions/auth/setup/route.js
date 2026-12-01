@@ -12,7 +12,7 @@ import { checkSameOrigin } from '@/src/server/request-security.js';
 export async function POST(request) {
   const originError = checkSameOrigin(request);
   if (originError) return originError;
-  const rate = consumeRateLimit(request, 'setup', {
+  const rate = await consumeRateLimit(request, 'setup', {
     limit: 5,
     windowMs: 15 * 60_000,
   });
