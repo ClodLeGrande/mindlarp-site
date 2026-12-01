@@ -1,6 +1,29 @@
+import localFont from 'next/font/local';
 import { BrowserEffects } from '@/components/browser-effects.jsx';
 import { pageMetadata, publicUrl } from '@/src/server/metadata.js';
 import '@/public/style.css';
+
+const jetbrains = localFont({
+  src: '../public/fonts/jetbrains-mono-latin-variable.woff2',
+  variable: '--font-jetbrains',
+  weight: '100 800',
+  style: 'normal',
+  display: 'swap',
+  preload: true,
+  adjustFontFallback: 'Arial',
+  fallback: ['SFMono-Regular', 'Consolas', 'monospace'],
+});
+
+const spaceGrotesk = localFont({
+  src: '../public/fonts/space-grotesk-latin-variable.woff2',
+  variable: '--font-space',
+  weight: '300 700',
+  style: 'normal',
+  display: 'swap',
+  preload: true,
+  adjustFontFallback: 'Arial',
+  fallback: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+});
 
 export const metadata = {
   ...pageMetadata(
@@ -13,11 +36,11 @@ export const metadata = {
   manifest: '/manifest.webmanifest',
 };
 
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0d0d0d' };
+export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#030905' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${jetbrains.variable} ${spaceGrotesk.variable}`}>
       <body>
         {children}
         <BrowserEffects />
