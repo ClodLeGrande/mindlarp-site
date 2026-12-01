@@ -26,12 +26,8 @@ export async function GET(request, { params }) {
     return setSessionCookie(response, session.token);
   } catch (error) {
     console.error(`OAuth ${provider}: ${error.message}`);
-    const requestUrl = new URL(request.url);
-    const origin =
-      process.env.PUBLIC_URL ||
-      `${request.headers.get('x-forwarded-proto') || requestUrl.protocol.replace(':', '')}://${request.headers.get('host') || requestUrl.host}`;
     const code = /already exists/.test(error.message) ? 'account-exists' : 'oauth';
-    response.headers.set('Location', `${origin.replace(/\/$/, '')}/login?error=${code}`);
+    response.headers.set('Location', `/login?error=${code}`);
     return response;
   }
 }
