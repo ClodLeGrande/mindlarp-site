@@ -217,15 +217,16 @@ export async function recordUsage({
       };
       data.usage.unshift(event);
     }
+    const ownerId = key?.userId || userId;
     const retainedIds = new Set(
       data.usage
-        .filter(item => item.userId === event.userId)
+        .filter(item => item.userId === ownerId)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
         .slice(0, 10000)
         .map(item => item.id),
     );
     data.usage = data.usage.filter(
-      item => item.userId !== event.userId || retainedIds.has(item.id),
+      item => item.userId !== ownerId || retainedIds.has(item.id),
     );
   });
 }
