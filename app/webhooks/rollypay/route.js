@@ -35,6 +35,7 @@ export async function POST(request) {
     provider: 'rollypay',
     paymentId: event.payment_id,
     eventId: event.event_id || event.payment_id,
+    orderId: payload.orderId,
     userId: payload.userId,
     planId: payload.planId,
     amount: event.amount,
