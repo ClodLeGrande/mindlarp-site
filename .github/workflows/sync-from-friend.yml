@@ -4,12 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "Type SYNC to replace project files with the source repository"
+        description: "Type SYNC to prepare a reviewable PR from the source repository"
         required: true
         type: string
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: sync-from-friend
@@ -21,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout destination repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: main
           fetch-depth: 1
@@ -29,8 +30,9 @@ jobs:
       - name: Download source repository
         run: |
           git clone --depth 1 --branch main https://github.com/suharigram/Mindlarp-site.git /tmp/mindlarp-source
+          echo "SOURCE_SHA=$(git -C /tmp/mindlarp-source rev-parse HEAD)" >> "$GITHUB_ENV"
 
-      - name: Copy source files into this repository
+      - name: Copy source files into review branch
         run: |
           rsync -a --delete \
             --exclude='.git/' \
@@ -48,7 +50,10 @@ jobs:
             --exclude='.DS_Store' \
             /tmp/mindlarp-source/ ./
 
-      - name: Commit and push changes
+      - name: Create sync pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SYNC_BRANCH: sync/from-friend-${{ github.run_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -58,4 +63,9 @@ jobs:
             exit 0
           fi
           git commit -m "Sync source from suharigram/Mindlarp-site"
-          git push origin HEAD:main
+          git push origin "HEAD:refs/heads/$SYNC_BRANCH"
+          gh pr create \
+            --base main \
+            --head "$SYNC_BRANCH" \
+            --title "Sync source from suharigram/Mindlarp-site" \
+            --body "Review source changes from commit $SOURCE_SHA. This workflow does not push directly to main."
