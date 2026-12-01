@@ -1,6 +1,6 @@
 import {
   activatePaidPlan,
-  decodePaymentPayload,
+  decodeRollyPayOrderId,
   verifyRollyPayCallback,
 } from '@/src/server/payments.js';
 import { json, readBody } from '@/src/server/responses.js';
