@@ -8,6 +8,11 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
+  const unauthenticatedRate = consumeRateLimit(request, 'inference-auth', {
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!unauthenticatedRate.allowed) return rateLimitError(unauthenticatedRate);
   const auth = await apiKeyAuth(request, 'inference:write');
   if (auth.error) return apiError(...auth.error);
   const rate = consumeRateLimit(request, 'inference', {
