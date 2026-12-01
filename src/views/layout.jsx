@@ -43,7 +43,7 @@ function renderContent(content) {
 
 export async function publicLayout({ path = '/', content, bodyClass = '' }) {
   const nonce = (await headers()).get('x-nonce') || undefined;
-  const siteUrl = (process.env.PUBLIC_URL || 'https://mindlarp.ai').replace(/\/$/, '');
+  const siteUrl = (process.env.PUBLIC_URL || 'https://mindlarp.com').replace(/\/$/, '');
   const structuredData = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'Organization',
