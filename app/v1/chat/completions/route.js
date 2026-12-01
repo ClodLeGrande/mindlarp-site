@@ -138,6 +138,7 @@ export async function POST(request) {
     } catch {}
     await recordUsage({
       key: auth.key,
+      reservationId,
       endpoint: '/v1/chat/completions',
       model: model.id,
       status: response.status,
@@ -164,6 +165,7 @@ export async function POST(request) {
   } catch {
     await recordUsage({
       key: auth.key,
+      reservationId,
       endpoint: '/v1/chat/completions',
       model: model.id,
       status: 502,
