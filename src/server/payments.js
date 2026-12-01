@@ -179,8 +179,10 @@ export async function activatePaidPlan({
     if (!stored) return;
     const billing = stored.billing || {};
     const processed = billing.processedPaymentEvents || [];
-    if (processed.includes(eventKey)) return;
-    const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    if (processed.includes(eventKey) || billing.providerPaymentId === String(paymentId)) return;
+    const currentEnd = Date.parse(billing.currentPeriodEnd || '') || 0;
+    const periodStart = Math.max(Date.now(), currentEnd);
+    const periodEnd = new Date(periodStart + 30 * 24 * 60 * 60 * 1000).toISOString();
     stored.billing = {
       provider,
       providerPaymentId: String(paymentId),
@@ -189,7 +191,7 @@ export async function activatePaidPlan({
       status: 'active',
       currentPeriodEnd: periodEnd,
       lastPaymentAt: new Date().toISOString(),
-      processedPaymentEvents: [eventKey, ...processed].slice(0, 100),
+      processedPaymentEvents: [eventKey, ...processed],
     };
     activated = true;
   });
