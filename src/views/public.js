@@ -1,5 +1,5 @@
 import { models, plans } from '../content.js';
-import { escapeHtml, icon } from '../html.js';
+import { consentLabel, escapeHtml, icon } from '../html.js';
 import { supportEmail } from '../legal/index.js';
 import { billingFootnote, formatRub, rubAmount } from '../money.js';
 import { chatUrl, publicUrl } from '../server/config.js';
