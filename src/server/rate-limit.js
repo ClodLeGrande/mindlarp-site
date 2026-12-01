@@ -1,12 +1,17 @@
 const stores = (globalThis.__mindLarpRateLimitStores ||= new Map());
 
-// Vercel terminates the public connection and supplies these headers.
-// Use the platform-provided client address by default; requiring TRUST_PROXY
-// made every visitor share the same "direct" bucket when the env var was absent.
 function clientKey(request) {
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  const forwardedIp = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  const candidate = realIp || forwardedIp;
+  // Vercel sets x-real-ip at its trusted edge. On other hosts, only honor
+  // forwarded headers when the operator explicitly configures a trusted proxy.
+  const vercel = process.env.VERCEL === '1';
+  const trustProxy = process.env.TRUST_PROXY === 'true';
+  const candidate = vercel
+    ? request.headers.get('x-real-ip')?.trim()
+    : trustProxy
+      ? request.headers.get('x-real-ip')?.trim() ||
+        request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+      : null;
+
   if (candidate && candidate.length <= 64 && /^[0-9a-fA-F:.]+$/.test(candidate)) {
     return candidate.toLowerCase();
   }
@@ -33,10 +38,15 @@ export function consumeRateLimit(request, bucket, { limit, windowMs, identifier 
     if (entry.resetAt <= now) store.delete(key);
   }
 
-  if (store.size >= 10000) store.delete(store.keys().next().value);
-
   const key = keyFor(request, bucket, identifier);
   let entry = store.get(key);
+
+  // Do not evict a live visitor's bucket to make room for a new key: doing
+  // so would let an attacker reset other users' limits by flooding identities.
+  if (!entry && store.size >= 10000) {
+    return { allowed: false, retryAfter: Math.max(1, Math.ceil(windowMs / 1000)), remaining: 0 };
+  }
+
   if (!entry || entry.resetAt <= now) {
     entry = { count: 0, resetAt: now + windowMs };
     store.set(key, entry);
