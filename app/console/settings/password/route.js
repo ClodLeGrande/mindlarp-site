@@ -1,4 +1,4 @@
-import { requireUser, requireCsrf, hashPassword, verifyPassword } from '@/src/server/auth.js';
+import { requireUser, requireCsrf, hashPassword, hashToken, randomToken, setSessionCookie, verifyPassword } from '@/src/server/auth.js';
 import { htmlResponse } from '@/src/server/html.jsx';
 import { settingsContent } from '@/src/views/console.js';
 import { notFoundContent } from '@/src/views/public.js';
@@ -44,6 +44,8 @@ export async function POST(request) {
       options,
     );
   const passwordRecord = await hashPassword(password);
+  const replacementToken = randomToken();
+  const replacementCsrf = randomToken(24);
   const store = await getStore();
   await store.update(data => {
     const stored = data.users.find(item => item.id === user.id);
@@ -51,6 +53,11 @@ export async function POST(request) {
     stored.passwordHash = passwordRecord.hash;
     stored.updatedAt = new Date().toISOString();
     data.sessions = data.sessions.filter(item => item.userId !== user.id || item.id === session.id);
+    const currentSession = data.sessions.find(item => item.id === session.id);
+    if (currentSession) {
+      currentSession.tokenHash = hashToken(replacementToken);
+      currentSession.csrf = replacementCsrf;
+    }
   });
-  return formRedirect(request, '/console/settings?updated=password');
+  return setSessionCookie(formRedirect(request, '/console/settings?updated=password'), replacementToken);
 }
