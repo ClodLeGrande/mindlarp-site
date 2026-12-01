@@ -129,7 +129,7 @@
     {
       "name": "custom cursor tracks pointer",
       "ok": true,
-      "detail": "{\"dot\":{\"x\":700,\"y\":400},\"ring\":{\"x\":703.9,\"y\":396.7}}"
+      "detail": "{\"dot\":{\"x\":700,\"y\":400},\"ring\":{\"x\":702.4,\"y\":398}}"
     },
     {
       "name": "uptime ticking",
