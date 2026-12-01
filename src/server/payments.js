@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { plans } from '../content.js';
+import { isSubscriptionActive as isPlanSubscriptionActive } from './plans.js';
 import { getStore } from './store.js';
 
 const plategaMethods = new Set([2, 11]);
@@ -37,8 +38,29 @@ export function anyPaymentProviderConfigured(env = process.env) {
 }
 
 export function isSubscriptionActive(billing, now = Date.now()) {
-  if (!['active', 'trialing'].includes(billing?.status)) return false;
-  return !billing.currentPeriodEnd || Date.parse(billing.currentPeriodEnd) > now;
+  return isPlanSubscriptionActive(billing, now);
+}
+
+async function savePendingPayment({ userId, provider, plan, orderId }) {
+  const store = await getStore();
+  await store.update(data => {
+    const user = data.users.find(item => item.id === userId);
+    if (!user) throw new Error('Cannot create checkout for missing user');
+    const billing = user.billing || {};
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const pendingPayments = (billing.pendingPayments || []).filter(
+      item => Date.parse(item.createdAt) > cutoff,
+    );
+    pendingPayments.push({
+      orderId,
+      provider,
+      planId: plan.id,
+      amount: plan.rubPrice,
+      currency: 'RUB',
+      createdAt: new Date().toISOString(),
+    });
+    user.billing = { ...billing, pendingPayments: pendingPayments.slice(-20) };
+  });
 }
 
 export async function createCheckout({ provider, user, plan, origin }) {
@@ -56,6 +78,7 @@ export async function createCheckout({ provider, user, plan, origin }) {
     const method = Number(process.env.PLATEGA_PAYMENT_METHOD || '11');
     if (!merchantId || !secret || !plategaMethods.has(method))
       throw new Error('Platega is not configured for an allowed payment method.');
+    await savePendingPayment({ userId: user.id, provider, plan, orderId });
     const response = await fetch('https://app.platega.io/transaction/process', {
       method: 'POST',
       headers: {
@@ -86,6 +109,7 @@ export async function createCheckout({ provider, user, plan, origin }) {
     const method = process.env.ROLLYPAY_PAYMENT_METHOD || 'card';
     if (!apiKey || !rollyPayMethods.has(method))
       throw new Error('RollyPay is not configured for an allowed payment method.');
+    await savePendingPayment({ userId: user.id, provider, plan, orderId });
     const response = await fetch('https://rollypay.io/api/v1/payments', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey, 'X-Nonce': randomUUID() },
@@ -155,13 +179,14 @@ export async function activatePaidPlan({
   provider,
   paymentId,
   eventId,
+  orderId,
   userId,
   planId,
   amount,
   currency,
   test = false,
 }) {
-  if (test || currency !== 'RUB' || !paymentId || !eventId) return false;
+  if (test || currency !== 'RUB' || !paymentId || !eventId || !orderId) return false;
   const plan = plans.find(item => item.id === planId);
   if (
     !plan ||
@@ -179,9 +204,26 @@ export async function activatePaidPlan({
     if (!stored) return;
     const billing = stored.billing || {};
     const processed = billing.processedPaymentEvents || [];
-    if (processed.includes(eventKey)) return;
-    const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    if (processed.includes(eventKey) || billing.providerPaymentId === String(paymentId)) return;
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const pendingPayments = billing.pendingPayments || [];
+    const pendingOrder = pendingPayments.find(
+      item =>
+        item.orderId === orderId &&
+        item.provider === provider &&
+        item.planId === plan.id &&
+        item.amount === plan.rubPrice &&
+        item.currency === currency &&
+        Date.parse(item.createdAt) > cutoff,
+    );
+    if (!pendingOrder) return;
+    const remainingPendingPayments = pendingPayments.filter(item => item.orderId !== orderId);
+    const currentEnd = Date.parse(billing.currentPeriodEnd || '') || 0;
+    const periodStart = Math.max(Date.now(), currentEnd);
+    const periodEnd = new Date(periodStart + 30 * 24 * 60 * 60 * 1000).toISOString();
     stored.billing = {
+      ...billing,
+      pendingPayments: remainingPendingPayments,
       provider,
       providerPaymentId: String(paymentId),
       planId: plan.id,
@@ -189,7 +231,7 @@ export async function activatePaidPlan({
       status: 'active',
       currentPeriodEnd: periodEnd,
       lastPaymentAt: new Date().toISOString(),
-      processedPaymentEvents: [eventKey, ...processed].slice(0, 100),
+      processedPaymentEvents: [eventKey, ...processed],
     };
     activated = true;
   });

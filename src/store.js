@@ -32,8 +32,16 @@ export class Store {
 
   async update(mutator) {
     const operation = this.writeQueue.then(async () => {
-      const result = await mutator(this.data);
-      await this.persist();
+      const previous = this.data;
+      const draft = structuredClone(previous);
+      const result = await mutator(draft);
+      this.data = draft;
+      try {
+        await this.persist();
+      } catch (error) {
+        this.data = previous;
+        throw error;
+      }
       return result;
     });
     this.writeQueue = operation.catch(() => {});

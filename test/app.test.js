@@ -283,13 +283,13 @@ test('public pages, assets, SEO, trust strip, and health work on Next.js', async
   for (const text of ['>Pro<', '>Plus<', '>Studio<', '\\$19', '\\$79', '\\$199'])
     assert.match(pricingHtml, new RegExp(text));
   assert.match(pricingHtml, /Choose in Console/);
-  assert.match(html, /Trusted by 22M\+ developers/);
+  assert.match(html, /An independent project in development/);
+  assert.doesNotMatch(html, /Trusted by 22M\+ developers/);
   const renderedMarkup = html.split('<script type="application/ld+json"')[0];
-  assert.equal((renderedMarkup.match(/data-trusted-set/g) || []).length, 3);
+  assert.equal((renderedMarkup.match(/data-trusted-set/g) || []).length, 0);
   for (const name of ['Salesforce', 'Intel', 'Cisco', 'Red Hat', 'Revolut'])
-    assert.match(html, new RegExp(`aria-label="${name}"`));
-  assert.match(html, /aria-live="off"/);
-  assert.ok(html.indexOf('id="trusted-strip-title"') < html.indexOf('What is MindLarp?'));
+    assert.doesNotMatch(html, new RegExp(`aria-label="${name}"`));
+  assert.ok(html.indexOf('id="project-note-title"') < html.indexOf('What is MindLarp?'));
   assert.ok(html.indexOf('What is MindLarp?') < html.indexOf('[ 02 ]'));
   for (const path of [
     '/robots.txt',
@@ -331,7 +331,7 @@ test('owner setup validates input and establishes a persistent session', async t
   assert.equal(response.status, 303);
   assert.match(
     await (await fetch(`${origin}${response.headers.get('location')}`)).text(),
-    /Passwords must match and contain at least 6 characters/,
+    /Passwords must match and contain at least 12 characters/,
   );
   const cookie = await setupOwner(origin);
   response = await fetch(`${origin}/console`, { headers: { Cookie: cookie } });

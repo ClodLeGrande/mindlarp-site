@@ -34,7 +34,7 @@ export async function POST(request) {
     displayName.length <= 80 &&
     validEmail(email) &&
     typeof password === 'string' &&
-    password.length >= 6 &&
+    password.length >= 12 &&
     password.length <= 1024 &&
     password === body.get('confirmPassword');
 

@@ -27,6 +27,7 @@ export async function POST(request) {
     provider: 'platega',
     paymentId: event.id,
     eventId: event.id,
+    orderId: payload.orderId,
     userId: payload.userId,
     planId: payload.planId,
     amount: event.amount,

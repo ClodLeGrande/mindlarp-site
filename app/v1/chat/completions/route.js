@@ -2,12 +2,17 @@ import { models } from '@/src/content.js';
 import { apiKeyAuth } from '@/src/server/api.js';
 import { consumeRateLimit } from '@/src/server/rate-limit.js';
 import { apiError, readBody, readJson, rateLimitError } from '@/src/server/responses.js';
-import { getInferenceAccessError, recordUsage } from '@/src/server/usage.js';
+import { reserveInferenceRequest, recordUsage } from '@/src/server/usage.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request) {
+  const unauthenticatedRate = consumeRateLimit(request, 'inference-auth', {
+    limit: 60,
+    windowMs: 60_000,
+  });
+  if (!unauthenticatedRate.allowed) return rateLimitError(unauthenticatedRate);
   const auth = await apiKeyAuth(request, 'inference:write');
   if (auth.error) return apiError(...auth.error);
   const rate = consumeRateLimit(request, 'inference', {
@@ -73,8 +78,9 @@ export async function POST(request) {
       'inference_not_configured',
     );
   }
-  const accessError = await getInferenceAccessError(auth.key.userId);
-  if (accessError) return apiError(...accessError);
+  const reservation = await reserveInferenceRequest(auth.key.userId, auth.key.id);
+  if (reservation.error) return apiError(...reservation.error);
+  const reservationId = reservation.reservationId;
   const upstreamBody = { model: model.id, messages: body.messages, max_tokens: 4096 };
   for (const field of ['temperature', 'max_tokens', 'stream']) {
     if (body[field] !== undefined) upstreamBody[field] = body[field];
@@ -97,6 +103,7 @@ export async function POST(request) {
     if (body.stream && response.ok && response.body) {
       await recordUsage({
         key: auth.key,
+        reservationId,
         endpoint: '/v1/chat/completions',
         model: model.id,
         status: response.status,
@@ -113,6 +120,7 @@ export async function POST(request) {
     if (responseError) {
       await recordUsage({
         key: auth.key,
+        reservationId,
         endpoint: '/v1/chat/completions',
         model: model.id,
         status: 502,
@@ -130,6 +138,7 @@ export async function POST(request) {
     } catch {}
     await recordUsage({
       key: auth.key,
+      reservationId,
       endpoint: '/v1/chat/completions',
       model: model.id,
       status: response.status,
@@ -156,6 +165,7 @@ export async function POST(request) {
   } catch {
     await recordUsage({
       key: auth.key,
+      reservationId,
       endpoint: '/v1/chat/completions',
       model: model.id,
       status: 502,

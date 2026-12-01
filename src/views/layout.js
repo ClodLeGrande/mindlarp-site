@@ -29,7 +29,7 @@ export function publicLayout({
   bodyClass = '',
   nonce = '',
 }) {
-  const siteUrl = (process.env.PUBLIC_URL || 'https://mindlarp.ai').replace(/\/$/, '');
+  const siteUrl = (process.env.PUBLIC_URL || 'https://mindlarp.com').replace(/\/$/, '');
   const canonical = `${siteUrl}${path === '' ? '/' : path}`;
   const noindex =
     path === '/console' || bodyClass.includes('auth-page') || title === 'Page not found';
@@ -97,7 +97,7 @@ export function publicLayout({
     <div class="footer-grid">
       <div><span class="footer-label">/ EXPLORE</span><a href="/models">Models</a><a href="/pricing">Pricing</a><a href="/changelog">Changelog</a></div>
       <div><span class="footer-label">/ DEVELOPERS</span><a href="/docs">Documentation</a><a href="/docs/api-reference">API reference</a><a href="/console">Console</a></div>
-      <div><span class="footer-label">/ COMPANY</span><a href="mailto:hello@mindlarp.ai">Contact</a><a href="/legal">Legal & privacy</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="mailto:${supportEmail}">Support</a><a href="/status">System status</a></div>
+      <div><span class="footer-label">/ COMPANY</span><a href="mailto:mindlarp.inbox@gmail.com">Contact</a><a href="/legal">Legal & privacy</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a><a href="mailto:${supportEmail}">Support</a><a href="/status">System status</a></div>
       <div class="footer-system"><span class="footer-label">/ SYSTEM</span><span class="system-status"><span class="status-dot"></span> Platform online</span><small>Made by ClodLeGrande</small></div>
     </div>
     <div class="footer-socials" aria-label="Social links">${socials}</div>
