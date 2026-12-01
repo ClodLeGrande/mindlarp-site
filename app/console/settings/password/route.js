@@ -14,12 +14,12 @@ export async function POST(request) {
   const { user, session } = auth;
   const password = body.get('newPassword');
   const options = { user, csrf: session.csrf, path: '/console/settings' };
-  if (typeof password !== 'string' || password.length < 6 || password.length > 1024)
+  if (typeof password !== 'string' || password.length < 12 || password.length > 1024)
     return htmlResponse(
       settingsContent({
         user,
         csrf: session.csrf,
-        error: 'New password must contain at least 6 characters.',
+        error: 'New password must contain at least 12 characters.',
       }),
       'Settings',
       400,
