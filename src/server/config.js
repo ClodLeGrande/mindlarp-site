@@ -3,7 +3,14 @@ export function publicUrl(fallback = 'http://localhost:3000') {
 }
 
 export function chatUrl() {
-  return 'https://chat.mindlarp.com';
+  const configured = process.env.CHAT_URL?.trim();
+  if (!configured) return '';
+  try {
+    const url = new URL(configured);
+    return ['https:', 'http:'].includes(url.protocol) ? url.toString() : '';
+  } catch {
+    return '';
+  }
 }
 
 export function smtpConfig() {
@@ -16,7 +23,7 @@ export function smtpConfig() {
       : process.env.NODE_ENV === 'production',
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
-    from: process.env.SMTP_FROM || 'MindLarp <no-reply@mindlarp.ai>',
+    from: process.env.SMTP_FROM || 'MindLarp <no-reply@mindlarp.com>',
   };
 }
 
