@@ -56,15 +56,6 @@ function logo(company) {
   return `<li class="trusted-strip-logo"><svg class="trusted-logo trusted-logo-${company.id}" viewBox="0 0 ${company.width} 40" role="img" aria-label="${company.name}" focusable="false">${artwork}</svg></li>`;
 }
 
-export function trustedStrip({
-  id = 'trusted-strip',
-  heading = 'Trusted by 22M+ developers',
-} = {}) {
-  const sets = trustedCompanySets
-    .map(
-      (companies, index) =>
-        `<div class="trusted-strip-set" data-trusted-set data-set-index="${index}" ${index === 0 ? '' : 'hidden'}>${companies.map(logo).join('')}</div>`,
-    )
-    .join('');
-  return `<section class="trusted-strip" aria-labelledby="${id}-title" data-trusted-strip><h2 id="${id}-title">${heading}</h2><div class="trusted-strip-viewport" aria-label="Trusted companies" aria-live="off">${sets}</div></section>`;
+export function trustedStrip({ id = 'project-note' } = {}) {
+  return `<section class="trusted-strip" aria-labelledby="${id}-title"><h2 id="${id}-title">An independent project in development</h2><p>MindLarp is being built by the ClodLeGrande team.</p></section>`;
 }
