@@ -63,7 +63,7 @@ export function docsPage(slug, path) {
         `<a href="${item.href}" class="${path === item.href ? 'active' : ''}" ${path === item.href ? 'aria-current="page"' : ''}>${item.label}</a>`,
     )
     .join('');
-  const content = `<div class="docs-layout"><aside class="docs-sidebar"><span class="docs-sidebar-label">DOCUMENTATION</span><nav>${nav}</nav><a href="/console/keys" class="button button-primary button-full">Get an API key ${icon('arrow')}</a></aside><article class="docs-article"><span class="section-kicker">${page.eyebrow}</span><h1>${page.heading}</h1><p class="docs-lead">${page.lead}</p>${page.body}<div class="docs-footer"><span>Was this helpful?</span><a href="mailto:docs@mindlarp.ai">Send feedback ${icon('arrow')}</a></div></article></div>`;
+  const content = `<div class="docs-layout"><aside class="docs-sidebar"><span class="docs-sidebar-label">DOCUMENTATION</span><nav>${nav}</nav><a href="/console/keys" class="button button-primary button-full">Get an API key ${icon('arrow')}</a></aside><article class="docs-article"><span class="section-kicker">${page.eyebrow}</span><h1>${page.heading}</h1><p class="docs-lead">${page.lead}</p>${page.body}<div class="docs-footer"><span>Was this helpful?</span><a href="mailto:mindlarp.inbox@gmail.com">Send feedback ${icon('arrow')}</a></div></article></div>`;
   return publicLayout({
     title: page.title,
     description: page.lead,
