@@ -146,10 +146,15 @@ export async function findOrCreateOAuthUser(identity) {
     );
 
     if (!user) {
-      // completeOAuth only returns provider-verified emails (Google
-      // email_verified, GitHub verified primary), so matching by email
-      // safely links this identity to the existing account.
-      user = data.users.find(item => normalizeEmail(item.email) === email);
+      // A verified OAuth email proves control of the mailbox, but it must
+      // not silently attach a new identity to an existing password account.
+      const matchingEmailUser = data.users.find(
+        item => normalizeEmail(item.email) === email,
+      );
+      if (matchingEmailUser?.passwordHash) {
+        throw new Error('An account already exists for this email. Sign in with your existing method.');
+      }
+      user = matchingEmailUser;
     }
 
     if (user) {
