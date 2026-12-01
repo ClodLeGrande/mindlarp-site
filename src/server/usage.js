@@ -101,6 +101,85 @@ export async function getInferenceAccessError(userId) {
   return null;
 }
 
+export async function reserveInferenceRequest(userId, keyId = null) {
+  const store = await getStore();
+  let result = { error: null, reservationId: null };
+
+  await store.update(data => {
+    const user = data.users.find(item => item.id === userId);
+    if (!user) {
+      result.error = [
+        401,
+        'The account for this credential no longer exists.',
+        'authentication_error',
+        'invalid_account',
+      ];
+      return;
+    }
+
+    const subscribed = isSubscriptionActive(user.billing);
+    if (!subscribed && process.env.ALLOW_INFERENCE_WITHOUT_SUBSCRIPTION !== 'true') {
+      result.error = [
+        403,
+        'An active subscription is required for model inference.',
+        'permission_error',
+        'inference_access_denied',
+      ];
+      return;
+    }
+
+    const plan = planForPriceId(user.billing?.priceId);
+    const dailyLimit = plan
+      ? planDailyLimit(plan)
+      : Number(process.env.INFERENCE_DAILY_REQUEST_LIMIT || 0);
+    const start = new Date();
+    start.setUTCHours(0, 0, 0, 0);
+    const requests = data.usage.filter(
+      event =>
+        event.userId === userId &&
+        event.endpoint === '/v1/chat/completions' &&
+        Date.parse(event.createdAt) >= start.getTime(),
+    ).length;
+
+    if (dailyLimit > 0 && requests >= dailyLimit) {
+      result.error = [
+        429,
+        'The daily inference request limit for this account has been reached.',
+        'rate_limit_error',
+        'inference_quota_exceeded',
+      ];
+      return;
+    }
+
+    const reservation = {
+      id: randomUUID(),
+      keyId,
+      userId,
+      endpoint: '/v1/chat/completions',
+      model: null,
+      status: 102,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      createdAt: new Date().toISOString(),
+    };
+    data.usage.unshift(reservation);
+    const retainedIds = new Set(
+      data.usage
+        .filter(item => item.userId === userId)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .slice(0, 10000)
+        .map(item => item.id),
+    );
+    data.usage = data.usage.filter(
+      item => item.userId !== userId || retainedIds.has(item.id),
+    );
+    result.reservationId = reservation.id;
+  });
+
+  return result;
+}
+
 export async function recordUsage({
   key = null,
   userId = null,
@@ -108,31 +187,46 @@ export async function recordUsage({
   model = null,
   status,
   usage = null,
+  reservationId = null,
 }) {
   const store = await getStore();
   await store.update(data => {
-    const event = {
-      id: randomUUID(),
-      keyId: key?.id || null,
-      userId: key?.userId || userId,
-      endpoint,
-      model,
-      status,
-      promptTokens: usage?.prompt_tokens || 0,
-      completionTokens: usage?.completion_tokens || 0,
-      totalTokens: usage?.total_tokens || 0,
-      createdAt: new Date().toISOString(),
-    };
-    data.usage.unshift(event);
+    const reserved = reservationId
+      ? data.usage.find(item => item.id === reservationId && item.userId === (key?.userId || userId))
+      : null;
+    if (reserved) {
+      reserved.keyId = key?.id || reserved.keyId;
+      reserved.endpoint = endpoint;
+      reserved.model = model;
+      reserved.status = status;
+      reserved.promptTokens = usage?.prompt_tokens || 0;
+      reserved.completionTokens = usage?.completion_tokens || 0;
+      reserved.totalTokens = usage?.total_tokens || 0;
+    } else {
+      const event = {
+        id: randomUUID(),
+        keyId: key?.id || null,
+        userId: key?.userId || userId,
+        endpoint,
+        model,
+        status,
+        promptTokens: usage?.prompt_tokens || 0,
+        completionTokens: usage?.completion_tokens || 0,
+        totalTokens: usage?.total_tokens || 0,
+        createdAt: new Date().toISOString(),
+      };
+      data.usage.unshift(event);
+    }
+    const ownerId = key?.userId || userId;
     const retainedIds = new Set(
       data.usage
-        .filter(item => item.userId === event.userId)
+        .filter(item => item.userId === ownerId)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
         .slice(0, 10000)
         .map(item => item.id),
     );
     data.usage = data.usage.filter(
-      item => item.userId !== event.userId || retainedIds.has(item.id),
+      item => item.userId !== ownerId || retainedIds.has(item.id),
     );
   });
 }
