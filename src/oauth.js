@@ -38,13 +38,13 @@ export function oauthCookieName(provider) {
   return `ml_oauth_${provider}`;
 }
 
-export function beginOAuth(provider) {
+export function beginOAuth(provider, next = '/console') {
   const config = providerConfig(provider);
   if (!config?.id || !config.secret) return null;
   const state = randomToken(24);
   const verifier = randomToken(32);
   const redirectUri = `${process.env.PUBLIC_URL || 'http://localhost:5173'}/auth/${provider}/callback`;
-  const payload = Buffer.from(JSON.stringify({ state, verifier })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ state, verifier, next: next === '/api/chat-sso' ? next : '/console' })).toString('base64url');
   const params = new URLSearchParams({
     client_id: config.id,
     redirect_uri: redirectUri,
