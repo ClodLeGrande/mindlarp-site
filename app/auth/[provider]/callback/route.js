@@ -7,27 +7,30 @@ const providers = ['google', 'github', 'discord'];
 export async function GET(request, { params }) {
   const { provider } = await params;
   if (!providers.includes(provider)) return new Response('Not found', { status: 404 });
-  const response = formRedirect(request, '/console');
-  response.cookies.set(oauthCookieName(provider), '', {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 0,
-  });
+
+  const cookieName = oauthCookieName(provider);
+  const encoded = request.cookies.get(cookieName)?.value;
+  const clearCookie = response => {
+    response.cookies.set(cookieName, '', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 0,
+    });
+    return response;
+  };
+
   try {
-    const identity = await completeOAuth(
-      provider,
-      new URL(request.url),
-      request.cookies.get(oauthCookieName(provider))?.value,
-    );
+    const identity = await completeOAuth(provider, new URL(request.url), encoded);
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    const next = payload.next === '/api/chat-sso' ? '/api/chat-sso' : '/console';
     const user = await findOrCreateOAuthUser(identity);
     const session = await createSession(user.id);
-    return setSessionCookie(response, session.token);
+    return clearCookie(setSessionCookie(formRedirect(request, next), session.token));
   } catch (error) {
     console.error(`OAuth ${provider}: ${error.message}`);
     const code = /already exists/.test(error.message) ? 'account-exists' : 'oauth';
-    response.headers.set('Location', `/login?error=${code}`);
-    return response;
+    return clearCookie(formRedirect(request, `/login?error=${code}`));
   }
 }
