@@ -1,6 +1,12 @@
 import { NextResponse } from 'next/server';
 
 export function proxy(request) {
+  // The chat app has its own CSP and security headers. Do not apply the main site's
+  // restrictive document policy to the externally rewritten chat application.
+  if (request.nextUrl.pathname === '/chat' || request.nextUrl.pathname.startsWith('/chat/')) {
+    return NextResponse.next();
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const development = process.env.NODE_ENV !== 'production';
   const csp = [
