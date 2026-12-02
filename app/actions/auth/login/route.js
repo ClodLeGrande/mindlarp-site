@@ -22,6 +22,7 @@ export async function POST(request) {
   const { body, error } = await readForm(request);
   if (error) return error;
 
+  const next = body.get('next') === '/api/chat-sso' ? '/api/chat-sso' : '/console';
   const email = normalizeEmail(body.get('email'));
   const password = body.get('password');
   if (!validEmail(email) || typeof password !== 'string' || !password || password.length > 1024) {
@@ -59,5 +60,5 @@ export async function POST(request) {
   await clearRateLimit(request, 'login');
   await clearRateLimit(request, 'login-account', email);
   const session = await createSession(user.id);
-  return setSessionCookie(formRedirect(request, '/console'), session.token);
+  return setSessionCookie(formRedirect(request, next), session.token);
 }
