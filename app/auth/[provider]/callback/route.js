@@ -12,11 +12,8 @@ export async function GET(request, { params }) {
   const encoded = request.cookies.get(cookieName)?.value;
   const clearCookie = response => {
     response.cookies.set(cookieName, '', {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 0,
+      path: '/', httpOnly: true, sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production', maxAge: 0,
     });
     return response;
   };
