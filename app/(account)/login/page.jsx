@@ -9,9 +9,9 @@ export const metadata = { title: 'Sign in', robots: { index: false, follow: fals
 export default async function Page({ searchParams }) {
   const store = await getStore();
   if (!store.data.users.length) redirect('/setup');
-  if (await getCurrentAuth()) redirect('/console');
-
   const query = await searchParams;
+  const next = query.next === '/api/chat-sso' ? '/api/chat-sso' : '/console';
+  if (await getCurrentAuth()) redirect(next);
   const errors = {
     credentials: 'Email or password is incorrect.',
     invalid: 'Enter a valid email address and password.',
@@ -24,5 +24,5 @@ export default async function Page({ searchParams }) {
     github: 'GitHub sign-in is not configured on this server.',
     discord: 'Discord sign-in is not configured on this server.',
   };
-  return authPage({ mode: 'login', error: errors[query.error] || '' });
+  return authPage({ mode: 'login', error: errors[query.error] || '', next });
 }
