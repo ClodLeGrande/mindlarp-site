@@ -77,5 +77,5 @@ export async function GET(request) {
 
   const target = new URL('/auth/handoff', CHAT_ORIGIN);
   target.searchParams.set('token', token);
-  return NextResponse.redirect(target, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.redirect(target, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 }
