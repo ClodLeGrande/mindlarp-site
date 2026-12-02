@@ -89,11 +89,11 @@ export function publicLayout({
   <header class="public-header">
     <a href="/" class="brand" aria-label="MindLarp home">${brand()}</a>
     <button class="icon-button nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">${icon('menu')}</button>
-    <aside class="public-rail"><nav class="rail-nav" aria-label="Main navigation">${nav}</nav><div class="rail-bottom"><a class="header-console" href="/console">Console</a><a class="button button-primary header-chat" href="${escapeHtml(chatUrl() || '/console')}">Start chat ${icon('arrow')}</a></div></aside>
+    <aside class="public-rail"><nav class="rail-nav" aria-label="Main navigation">${nav}</nav><div class="rail-bottom"><a class="header-console" href="/console">Console</a><a class="button button-primary header-chat" href="${escapeHtml(chatUrl() ? '/api/chat-sso' : '/console')}">Start chat ${icon('arrow')}</a></div></aside>
   </header>
   <main id="main" class="public-main">${content}</main>
   <footer class="public-footer">
-    <div class="footer-top"><div><a href="/" class="brand">${brand()}</a><p>Two models. One API.<br>Intelligence for whatever comes next.</p></div><a href="${escapeHtml(chatUrl() || '/console')}" class="button button-primary">Start a conversation ${icon('arrow')}</a></div>
+    <div class="footer-top"><div><a href="/" class="brand">${brand()}</a><p>Two models. One API.<br>Intelligence for whatever comes next.</p></div><a href="${escapeHtml(chatUrl() ? '/api/chat-sso' : '/console')}" class="button button-primary">Start a conversation ${icon('arrow')}</a></div>
     <div class="footer-grid">
       <div><span class="footer-label">/ EXPLORE</span><a href="/models">Models</a><a href="/pricing">Pricing</a><a href="/changelog">Changelog</a></div>
       <div><span class="footer-label">/ DEVELOPERS</span><a href="/docs">Documentation</a><a href="/docs/api-reference">API reference</a><a href="/console">Console</a></div>
