@@ -6,7 +6,7 @@ The website, documentation, and developer console for the MindLarp model family 
 
 - Responsive public website with model pages, pricing, changelog, status, and legal pages.
 - Bilingual legal documents: `/privacy` and `/terms` (English) plus `/ru/privacy` and `/ru/terms` (Russian), with a language switcher, support contact, and a plan-price appendix in the User Agreement. Texts live in `src/legal/`.
-- Plan prices show USD alongside fixed ruble prices (`$19 = 1 600 ₽`, `$79 = 6 600 ₽`, `$199 = 16 400 ₽`). The available payment method and final charge are shown before checkout. Registration and checkout require accepting the legal documents.
+- Plan prices show USD alongside fixed ruble prices (`$19 = 1 600 ₽`, `$79 = 6 600 ₽`, `$199 = 16 600 ₽`). The available payment method and final charge are shown before checkout. Registration and checkout require accepting the legal documents.
 - English documentation and an OpenAI-compatible API reference.
 - SEO metadata, Open Graph, JSON-LD, `robots.txt`, sitemap, and web manifest.
 - OpenAI-compatible inference API; chat buttons link to your own external interface via `CHAT_URL` (the built-in chat page was removed).

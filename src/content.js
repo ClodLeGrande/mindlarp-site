@@ -74,7 +74,7 @@ export const plans = [
     id: 'studio',
     name: 'Studio',
     price: 199,
-    rubPrice: 16400,
+    rubPrice: 16600,
     tagline: 'For products at scale',
     dailyLimit: 10000,
     features: [
