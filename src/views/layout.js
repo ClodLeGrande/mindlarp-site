@@ -121,7 +121,7 @@ export function consoleLayout({ title, path, content, user, csrf, nonce = '' }) 
       return `<a href="${href}" class="console-nav-link ${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}>${icon(iconName)} ${label}<span class="nav-arrow">↗</span></a>`;
     })
     .join('');
-  const chat = chatUrl();
+  const chat = chatUrl() ? '/api/chat-sso' : '';
   const chatLink = `<a href="${escapeHtml(chat || '/console')}" class="console-nav-link" ${chat ? 'target="_blank" rel="noopener"' : ''}>${icon('arrow')} Chat<span class="nav-arrow">↗</span></a>`;
   return `<!doctype html>
 <html lang="en">
