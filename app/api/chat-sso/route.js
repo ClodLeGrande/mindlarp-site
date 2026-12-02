@@ -14,6 +14,11 @@ function redirectToLogin(request) {
 }
 
 export async function GET(request) {
+  // Keep the current production flow until the one-time SSO activation is complete.
+  if (process.env.MINDLARP_SSO_ENABLED !== 'true') {
+    return NextResponse.redirect(CHAT_ORIGIN, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const auth = await getCurrentAuth();
   if (!auth) return redirectToLogin(request);
 
