@@ -16,7 +16,8 @@
     "db:import": "node --env-file-if-exists=.env scripts/import-json.js",
     "check:production": "node --env-file-if-exists=.env scripts/check-production.js",
     "test": "npm run build && node --test",
-    "check": "shopt -s globstar nullglob && for file in proxy.js next.config.mjs src/**/*.js app/**/*.js components/**/*.js public/*.js scripts/**/*.js test/**/*.js; do node --check \"$file\" || exit 1; done"
+    "check": "shopt -s globstar nullglob && for file in proxy.js next.config.mjs src/**/*.js app/**/*.js components/**/*.js public/*.js scripts/**/*.js test/**/*.js; do node --check \"$file\" || exit 1; done",
+    "prebuild": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npm run db:migrate; fi"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
