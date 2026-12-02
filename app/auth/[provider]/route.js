@@ -20,7 +20,8 @@ export async function POST(request, context) {
 export async function GET(request, { params }) {
   const { provider } = await params;
   if (!providers.includes(provider)) return new Response('Not found', { status: 404 });
-  const oauth = beginOAuth(provider);
+  const next = request.nextUrl.searchParams.get('next') === '/api/chat-sso' ? '/api/chat-sso' : '/console';
+  const oauth = beginOAuth(provider, next);
   if (!oauth) {
     const error = `${providerLabel[provider]} sign-in is not configured on this server.`;
     const content = `<section class="auth-shell">
