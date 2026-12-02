@@ -10,6 +10,11 @@ const nextConfig = {
 
   async rewrites() {
     return [
+      // Keep Chat on the same browser origin while its app remains a separate Vercel project.
+      {
+        source: '/chat/:path*',
+        destination: 'https://mindlarp-chat.vercel.app/chat/:path*',
+      },
       { source: '/assets/logo.png', destination: '/logo.png' },
       { source: '/assets/og.svg', destination: '/og.svg' },
       { source: '/assets/style.css', destination: '/style.css' },
