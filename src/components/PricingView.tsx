@@ -2,17 +2,23 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, Check, CreditCard, X } from 'lucide-react';
+import { ArrowUpRight, Check, CreditCard, MessageCircle, Wallet, X, type LucideIcon } from 'lucide-react';
 import { CHAT_URL, ROUTE_PATHS } from '@/types';
 
-type BillingCycle = 'monthly' | 'annual';
+type PaymentMethodId = 'rollypay' | 'wechatpay' | 'alipay';
+
+const PAYMENT_METHODS: Array<{ id: PaymentMethodId; label: string; icon: LucideIcon }> = [
+  { id: 'rollypay', label: 'RollyPay', icon: CreditCard },
+  { id: 'wechatpay', label: 'WeChat Pay', icon: MessageCircle },
+  { id: 'alipay', label: 'Alipay', icon: Wallet },
+];
 
 interface SubscriptionPlan {
   id: 'free' | 'pro' | 'team' | 'enterprise';
   name: string;
   tagline: string;
-  monthlyPrice: string;
-  annualPrice: string;
+  usdPrice: string;
+  rubPrice: string;
   unit: string;
   featured?: boolean;
   ctaLabel: string;
@@ -24,8 +30,8 @@ const PLANS: SubscriptionPlan[] = [
     id: 'free',
     name: 'Free',
     tagline: 'Try Larp 1 directly in MindLarp Chat',
-    monthlyPrice: '$0',
-    annualPrice: '$0',
+    usdPrice: '$0',
+    rubPrice: '0 ₽',
     unit: 'forever',
     ctaLabel: 'Start Chat',
     features: [
@@ -39,8 +45,8 @@ const PLANS: SubscriptionPlan[] = [
     id: 'pro',
     name: 'Pro',
     tagline: 'Full Larp 1 & Larp 1 Coder for builders',
-    monthlyPrice: '$20',
-    annualPrice: '$16',
+    usdPrice: '$19',
+    rubPrice: '1600 ₽',
     unit: '/ month',
     featured: true,
     ctaLabel: 'Subscribe to Pro',
@@ -55,8 +61,8 @@ const PLANS: SubscriptionPlan[] = [
     id: 'team',
     name: 'Team',
     tagline: 'Shared workspaces & engineering velocity',
-    monthlyPrice: '$49',
-    annualPrice: '$39',
+    usdPrice: '$79',
+    rubPrice: '6600 ₽',
     unit: '/ seat / month',
     ctaLabel: 'Start Team Plan',
     features: [
@@ -70,10 +76,10 @@ const PLANS: SubscriptionPlan[] = [
     id: 'enterprise',
     name: 'Enterprise',
     tagline: 'Dedicated clusters & custom compliance',
-    monthlyPrice: 'Custom',
-    annualPrice: 'Custom',
-    unit: 'annual contract',
-    ctaLabel: 'Request Access',
+    usdPrice: '$199',
+    rubPrice: '16600 ₽',
+    unit: '/ month',
+    ctaLabel: 'Subscribe to Enterprise',
     features: [
       'Dedicated inference capacity & 99.99% SLA',
       'SAML SSO, SCIM provisioning & audit logs',
@@ -84,15 +90,16 @@ const PLANS: SubscriptionPlan[] = [
 ];
 
 export function PricingView() {
-  const [billing, setBilling] = useState<BillingCycle>('annual');
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
   const [email, setEmail] = useState('');
   const [orgName, setOrgName] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('rollypay');
   const [formError, setFormError] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   const openCheckout = (plan: SubscriptionPlan) => {
     setSelectedPlan(plan);
+    setPaymentMethod('rollypay');
     setFormError('');
     setSubmitted(false);
   };
@@ -125,27 +132,6 @@ export function PricingView() {
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <div className="metal-tab-group" role="tablist" aria-label="Billing period">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={billing === 'monthly'}
-              onClick={() => setBilling('monthly')}
-              className={`metal-tab ${billing === 'monthly' ? 'is-active' : ''}`}
-            >
-              Monthly
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={billing === 'annual'}
-              onClick={() => setBilling('annual')}
-              className={`metal-tab ${billing === 'annual' ? 'is-active' : ''}`}
-            >
-              Annual · Save 20%
-            </button>
-          </div>
-
           <Link
             href={ROUTE_PATHS.docs}
             className="text-sm text-[#9a9a9a] hover:text-white transition-colors"
@@ -157,7 +143,6 @@ export function PricingView() {
 
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-12 items-stretch">
         {PLANS.map((plan) => {
-          const price = billing === 'annual' ? plan.annualPrice : plan.monthlyPrice;
           return (
             <div
               key={plan.id}
@@ -172,11 +157,16 @@ export function PricingView() {
                 </div>
                 <p className="text-xs text-[#9a9a9a] min-h-[34px] leading-relaxed">{plan.tagline}</p>
 
-                <div className="mt-5 mb-6 flex items-baseline gap-1.5">
-                  <span className="text-4xl font-medium text-white tracking-tight tabular-nums">
-                    {price}
-                  </span>
-                  <span className="text-xs text-[#9a9a9a]">{plan.unit}</span>
+                <div className="mt-5 mb-6">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-4xl font-medium text-white tracking-tight tabular-nums">
+                      {plan.usdPrice}
+                    </span>
+                    <span className="text-xs text-[#9a9a9a]">{plan.unit}</span>
+                  </div>
+                  <div className="mt-1.5 text-xs text-[#9a9a9a] tabular-nums">
+                    {plan.rubPrice} {plan.unit}
+                  </div>
                 </div>
 
                 <div className="hairline-divider mb-5" />
@@ -280,9 +270,7 @@ export function PricingView() {
                   {selectedPlan.name} Subscription
                 </h3>
                 <p className="text-xs text-[#9a9a9a] mt-0.5">
-                  {selectedPlan.id === 'enterprise'
-                    ? 'Dedicated cluster & compliance provisioning'
-                    : `${billing === 'annual' ? selectedPlan.annualPrice : selectedPlan.monthlyPrice} ${selectedPlan.unit} · ${billing} billing`}
+                  {`${selectedPlan.usdPrice} · ${selectedPlan.rubPrice} ${selectedPlan.unit} · monthly billing`}
                 </p>
               </div>
               <button
@@ -299,7 +287,11 @@ export function PricingView() {
               <div className="space-y-4 py-2">
                 <div className="rounded-lg border border-white/15 bg-black/50 p-4 text-sm text-[#d8d8d8] leading-relaxed">
                   Activation link for <span className="text-white font-medium">{selectedPlan.name}</span> has been prepared for{' '}
-                  <span className="text-white font-medium">{email}</span>. You can launch MindLarp Chat immediately while billing finalizes.
+                  <span className="text-white font-medium">{email}</span> with payment via{' '}
+                  <span className="text-white font-medium">
+                    {(PAYMENT_METHODS.find((method) => method.id === paymentMethod) ?? PAYMENT_METHODS[0]).label}
+                  </span>
+                  . You can launch MindLarp Chat immediately while billing finalizes.
                 </div>
                 <div className="flex items-center gap-3">
                   <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="btn btn-solid flex-1">
@@ -344,11 +336,39 @@ export function PricingView() {
                   </div>
                 )}
 
+                <div>
+                  <span id="sub-payment-label" className="block text-xs text-[#9a9a9a] mb-1.5">
+                    Payment Method
+                  </span>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="sub-payment-label">
+                    {PAYMENT_METHODS.map((method) => {
+                      const isSelected = paymentMethod === method.id;
+                      return (
+                        <button
+                          key={method.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          onClick={() => setPaymentMethod(method.id)}
+                          className={`h-16 rounded-md border flex flex-col items-center justify-center gap-1.5 text-xs transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'border-white/60 bg-white/10 text-white'
+                              : 'border-white/15 bg-black/40 text-[#9a9a9a] hover:text-white hover:border-white/30'
+                          }`}
+                        >
+                          <method.icon className="w-4 h-4" />
+                          <span>{method.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {formError && <p className="text-xs text-red-400">{formError}</p>}
 
                 <div className="flex items-center gap-3 pt-1">
                   <button type="submit" className="btn btn-solid flex-1">
-                    {selectedPlan.id === 'enterprise' ? 'Submit Request' : 'Continue to Activation'}
+                    Continue to Activation
                   </button>
                   <button type="button" onClick={() => setSelectedPlan(null)} className="btn btn-ghost">
                     Cancel

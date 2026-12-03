@@ -14,7 +14,7 @@ const LEGAL_CONTENT: Record<LegalDocKey, { title: string; updated: string; body:
     body: [
       'MindLarp, including MindLarp Chat (chat.mindlarp.com), Larp 1, and Larp 1 Coder APIs, is created and operated by ClodLeGrande.',
       'You retain full ownership of all prompts, codebases, and outputs generated through MindLarp subscriptions and API keys. Automated abuse, credential sharing, or attempts to bypass rate limits are prohibited.',
-      'Paid plans renew automatically on the selected monthly or annual cycle and may be canceled at any time prior to the next billing period.',
+      'Paid plans renew automatically every month and may be canceled at any time prior to the next billing period.',
     ],
   },
   privacy: {
