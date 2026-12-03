@@ -1,17 +1,8 @@
-import { billingPage } from '@/src/views/console.js';
-import { requireUser } from '@/src/server/auth.js';
-import { billingConfigured } from '@/src/server/config.js';
-import { paymentProviderStatus } from '@/src/server/payments.js';
+import { redirect } from 'next/navigation';
 
 export const metadata = { title: 'Billing', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 
-export default async function Page() {
-  const { user, session } = await requireUser();
-  return billingPage({
-    user,
-    csrf: session.csrf,
-    configured: billingConfigured(),
-    paymentProviders: paymentProviderStatus(),
-  });
+export default function Page() {
+  redirect(`/api/chat-sso?return_to=${encodeURIComponent('/billing')}`);
 }
