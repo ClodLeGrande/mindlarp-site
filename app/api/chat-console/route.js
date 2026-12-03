@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 
 import { hashToken, randomToken } from '@/src/server/auth.js';
@@ -8,8 +8,6 @@ import { billingConfigured } from '@/src/server/config.js';
 import { paymentProviderStatus } from '@/src/server/payments.js';
 
 export const dynamic = 'force-dynamic';
-
-const CHAT_ORIGIN = 'https://chat.mindlarp.com';
 
 function json(body, status = 200) {
   return NextResponse.json(body, {
