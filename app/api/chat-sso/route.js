@@ -7,10 +7,26 @@ export const dynamic = 'force-dynamic';
 
 const CHAT_ORIGIN = 'https://chat.mindlarp.com';
 
+function safeReturnPath(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\\\')) return '/';
+  try {
+    const target = new URL(value, CHAT_ORIGIN);
+    if (target.origin !== CHAT_ORIGIN || target.pathname.startsWith('/auth/handoff')) return '/';
+    return `${target.pathname}${target.search}`;
+  } catch {
+    return '/';
+  }
+}
+
 function redirectToLogin(request) {
+  const returnPath = safeReturnPath(request.nextUrl.searchParams.get('return_to'));
   const login = new URL('/login', request.url);
   login.searchParams.set('next', '/api/chat-sso');
-  return NextResponse.redirect(login, { headers: { 'Cache-Control': 'no-store' } });
+  const response = NextResponse.redirect(login, { headers: { 'Cache-Control': 'no-store' } });
+  response.cookies.set('ml_chat_return_to', returnPath, {
+    path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 600,
+  });
+  return response;
 }
 
 export async function GET(request) {
@@ -22,6 +38,7 @@ export async function GET(request) {
   const auth = await getCurrentAuth();
   if (!auth) return redirectToLogin(request);
 
+  const returnPath = safeReturnPath(request.nextUrl.searchParams.get('return_to') || (await import('next/headers')).cookies().then(store => store.get('ml_chat_return_to')?.value));
   const email = normalizeEmail(auth.user.email);
   if (!validEmail(email)) {
     return new NextResponse('The console account needs a valid email before opening chat.', {
@@ -77,5 +94,8 @@ export async function GET(request) {
 
   const target = new URL('/auth/handoff', CHAT_ORIGIN);
   target.searchParams.set('token', token);
-  return NextResponse.redirect(target, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  target.searchParams.set('return_to', returnPath);
+  const redirect = NextResponse.redirect(target, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  redirect.cookies.set('ml_chat_return_to', '', { path: '/', httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 0 });
+  return redirect;
 }
