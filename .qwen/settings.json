@@ -1,9 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(sleep *)",
-      "Bash(npm audit *)"
-    ]
-  },
-  "$version": 4
-}
