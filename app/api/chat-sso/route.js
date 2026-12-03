@@ -38,7 +38,7 @@ export async function GET(request) {
   const auth = await getCurrentAuth();
   if (!auth) return redirectToLogin(request);
 
-  const returnPath = safeReturnPath(request.nextUrl.searchParams.get('return_to') || (await import('next/headers')).cookies().then(store => store.get('ml_chat_return_to')?.value));
+  const returnPath = safeReturnPath(request.nextUrl.searchParams.get('return_to') || request.cookies.get('ml_chat_return_to')?.value);
   const email = normalizeEmail(auth.user.email);
   if (!validEmail(email)) {
     return new NextResponse('The console account needs a valid email before opening chat.', {
