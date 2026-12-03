@@ -19,7 +19,7 @@ export async function POST(request) {
   const options = {
     user,
     csrf: session.csrf,
-    path: '/console/billing',
+    path: '/billing/manage',
     configured: billingConfigured(),
     paymentProviders: providers,
   };
