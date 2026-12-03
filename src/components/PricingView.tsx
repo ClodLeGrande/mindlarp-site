@@ -91,27 +91,18 @@ const PLANS: SubscriptionPlan[] = [
 
 export function PricingView() {
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
-  const [email, setEmail] = useState('');
   const [orgName, setOrgName] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('rollypay');
-  const [formError, setFormError] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   const openCheckout = (plan: SubscriptionPlan) => {
     setSelectedPlan(plan);
     setPaymentMethod('rollypay');
-    setFormError('');
     setSubmitted(false);
   };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const trimmed = email.trim();
-    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      setFormError('Please enter a valid work or personal email address.');
-      return;
-    }
-    setFormError('');
     setSubmitted(true);
   };
 
@@ -286,12 +277,11 @@ export function PricingView() {
             {submitted ? (
               <div className="space-y-4 py-2">
                 <div className="rounded-lg border border-white/15 bg-black/50 p-4 text-sm text-[#d8d8d8] leading-relaxed">
-                  Activation link for <span className="text-white font-medium">{selectedPlan.name}</span> has been prepared for{' '}
-                  <span className="text-white font-medium">{email}</span> with payment via{' '}
+                  Your <span className="text-white font-medium">{selectedPlan.name}</span> subscription with payment via{' '}
                   <span className="text-white font-medium">
                     {(PAYMENT_METHODS.find((method) => method.id === paymentMethod) ?? PAYMENT_METHODS[0]).label}
-                  </span>
-                  . You can launch MindLarp Chat immediately while billing finalizes.
+                  </span>{' '}
+                  is ready to activate. You can launch MindLarp Chat immediately while billing finalizes.
                 </div>
                 <div className="flex items-center gap-3">
                   <a href={CHAT_URL} target="_blank" rel="noopener noreferrer" className="btn btn-solid flex-1">
@@ -305,21 +295,6 @@ export function PricingView() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="sub-email" className="block text-xs text-[#9a9a9a] mb-1.5">
-                    Account Email
-                  </label>
-                  <input
-                    id="sub-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@company.com"
-                    className="w-full h-10 px-3 rounded-md border border-white/20 bg-black/65 text-sm text-white placeholder:text-white/35"
-                  />
-                </div>
-
                 {(selectedPlan.id === 'team' || selectedPlan.id === 'enterprise') && (
                   <div>
                     <label htmlFor="sub-org" className="block text-xs text-[#9a9a9a] mb-1.5">
@@ -363,8 +338,6 @@ export function PricingView() {
                     })}
                   </div>
                 </div>
-
-                {formError && <p className="text-xs text-red-400">{formError}</p>}
 
                 <div className="flex items-center gap-3 pt-1">
                   <button type="submit" className="btn btn-solid flex-1">
