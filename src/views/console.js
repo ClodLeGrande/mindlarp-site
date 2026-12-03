@@ -97,7 +97,7 @@ export function billingContent({ user, csrf, configured, paymentProviders = {}, 
 export function billingPage(options) {
   return consoleLayout({
     title: 'Billing',
-    path: '/console/billing',
+    path: options.path || '/console/billing',
     content: billingContent(options),
     user: options.user,
     csrf: options.csrf,

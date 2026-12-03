@@ -22,7 +22,11 @@ export async function POST(request) {
   const { body, error } = await readForm(request);
   if (error) return error;
 
-  const next = body.get('next') === '/api/chat-sso' ? '/api/chat-sso' : '/console';
+  const rawReturn = request.cookies.get('ml_chat_return_to')?.value || '/';
+  const safeReturn = typeof rawReturn === 'string' && rawReturn.startsWith('/') && !rawReturn.startsWith('//') && !rawReturn.includes('\\\\') ? rawReturn : '/';
+  const next = body.get('next') === '/api/chat-sso'
+    ? `/api/chat-sso?return_to=${encodeURIComponent(safeReturn)}`
+    : '/console';
   const email = normalizeEmail(body.get('email'));
   const password = body.get('password');
   if (!validEmail(email) || typeof password !== 'string' || !password || password.length > 1024) {
