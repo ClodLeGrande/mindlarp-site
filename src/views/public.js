@@ -174,8 +174,11 @@ export function legalPage() {
   return publicLayout({ title: 'Legal & privacy', path: '/legal', content });
 }
 
-export function statusPage() {
-  const content = `<section class="page-hero compact"><span class="section-kicker">SYSTEM STATUS</span><h1>A clear view<br>of the system.</h1><p><span class="status-dot"></span> Local website and console operational</p></section><section class="status-list"><div><span><span class="status-dot"></span> Website</span><strong>Operational</strong></div><div><span><span class="status-dot"></span> Console</span><strong>Operational</strong></div><div><span><span class="status-dot"></span> Authentication</span><strong>Operational</strong></div><div><span><span class="status-dot"></span> Model inference</span><strong class="muted">Coming soon</strong></div></section>`;
+export function statusPage({ websiteOk = false, chatOk = false } = {}) {
+  const websiteLabel = websiteOk ? 'Operational' : 'Degraded';
+  const chatLabel = chatOk ? 'Reachable' : 'Unavailable';
+  const overallLabel = websiteOk && chatOk ? 'Core services responding' : 'Service disruption detected';
+  const content = `<section class="page-hero compact"><span class="section-kicker">SYSTEM STATUS</span><h1>A clear view<br>of the system.</h1><p><span class="status-dot"></span> ${overallLabel}</p></section><section class="status-list"><div><span><span class="status-dot"></span> Website &amp; database</span><strong>${websiteLabel}</strong></div><div><span><span class="status-dot"></span> Chat service</span><strong>${chatLabel}</strong></div><div><span><span class="status-dot"></span> Authentication</span><strong class="muted">Not independently checked</strong></div><div><span><span class="status-dot"></span> Model inference</span><strong class="muted">Coming soon</strong></div></section>`;
   return publicLayout({ title: 'System status', path: '/status', content });
 }
 
