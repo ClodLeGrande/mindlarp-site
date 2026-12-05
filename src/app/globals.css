@@ -1147,3 +1147,82 @@ body.menu-open .burger-bar:nth-child(3) {
     width: 100%;
   }
 }
+
+
+/* Pricing page responsive layout */
+.pricing-plan-grid {
+  align-items: stretch;
+}
+
+.pricing-plan-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pricing-plan-price {
+  font-size: clamp(2rem, 6vw, 2.25rem);
+}
+
+.pricing-table-scroll {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pricing-table {
+  min-width: 620px;
+}
+
+.pricing-table-scroll:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (max-width: 640px) {
+  .subpage-main {
+    padding: 24px 14px 52px;
+  }
+
+  .subpage-hero {
+    margin-bottom: 28px;
+  }
+
+  .subpage-title {
+    font-size: clamp(30px, 9vw, 36px);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+
+  .subpage-hero .lede {
+    font-size: 15px;
+  }
+
+  .pricing-plan-grid {
+    gap: 14px;
+  }
+
+  .pricing-plan-card {
+    padding: 20px;
+    gap: 22px;
+  }
+
+  .pricing-plan-card .btn {
+    min-height: 46px;
+    width: 100%;
+  }
+
+  .pricing-table-scroll {
+    margin-right: -2px;
+  }
+
+  .pricing-table {
+    font-size: 12px;
+  }
+
+  .pricing-table th,
+  .pricing-table td {
+    padding: 12px 10px;
+    white-space: nowrap;
+  }
+}
