@@ -110,11 +110,11 @@ export function PricingView() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-6 items-stretch">
+      <section className="pricing-plan-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-6 items-stretch">
         {PLANS.map((plan) => (
           <div
             key={plan.id}
-            className={`glass-panel glass-panel-interactive p-7 flex flex-col justify-between gap-6 ${plan.featured ? 'glass-panel-featured' : ''}`}
+            className={`pricing-plan-card glass-panel glass-panel-interactive p-7 flex flex-col justify-between gap-6 ${plan.featured ? 'glass-panel-featured' : ''}`}
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -125,7 +125,7 @@ export function PricingView() {
 
               <div className="mt-5 mb-6">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-4xl font-medium text-white tracking-tight tabular-nums">{plan.usdPrice}</span>
+                  <span className="pricing-plan-price text-4xl font-medium text-white tracking-tight tabular-nums">{plan.usdPrice}</span>
                   <span className="text-xs text-[#9a9a9a]">{plan.unit}</span>
                 </div>
                 <div className="mt-1.5 text-xs text-[#9a9a9a] tabular-nums">{plan.rubPrice} {plan.unit}</div>
@@ -179,8 +179,8 @@ export function PricingView() {
           </a>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse">
+        <div className="pricing-table-scroll overflow-x-auto" role="region" aria-label="API token pricing" tabIndex={0}>
+          <table className="pricing-table w-full text-left text-sm border-collapse">
             <thead>
               <tr className="border-b border-white/12 text-[#9a9a9a] text-xs">
                 <th className="py-3.5 pr-4 font-medium">Model</th>
