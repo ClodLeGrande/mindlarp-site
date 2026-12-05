@@ -7,7 +7,8 @@ Multi-page **Next.js** web application for **MindLarp**, created by **ClodLeGran
 - **`/`** (`src/app/page.tsx`) — Hero, capability stats, model cards, infrastructure overview, and footer.
 - **`/models`** (`src/app/models/page.tsx`) — Interactive trace/benchmark inspector and specification matrix for `larp-1` and `larp-1-coder`.
 - **`/docs`** (`src/app/docs/page.tsx`) — Quickstart (TypeScript, Python, cURL), model parameters, tool calling, and rate limits.
-- **`/pricing`** (`src/app/pricing/page.tsx`) — Four monthly subscription tiers (`Free`, `Pro`, `Plus`, `Studio`) and API token pricing.\n- **`/legal/ru/offer`**, **`/legal/ru/privacy`**, **`/legal/en/offer`**, **`/legal/en/privacy`** — Public offer and privacy policy in Russian and English.
+- **`/pricing`** (`src/app/pricing/page.tsx`) — Four monthly subscription tiers (`Free`, `Pro`, `Plus`, `Studio`) and API token pricing.
+- **`/legal/ru/offer`**, **`/legal/ru/privacy`**, **`/legal/en/offer`**, **`/legal/en/privacy`** — Public offer and privacy policy in Russian and English.
 
 ## Development
 
