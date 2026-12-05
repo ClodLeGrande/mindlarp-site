@@ -42,7 +42,7 @@ const PLANS: SubscriptionPlan[] = [
     rubPrice: '1,600 ₽',
     unit: '/ month',
     featured: true,
-    ctaLabel: 'Contact us',
+    ctaLabel: 'Subscribe',
     requestsPerDay: '500 requests / day',
     features: [
       'Access to Larp 1 and Larp 1 Coder',
@@ -58,7 +58,7 @@ const PLANS: SubscriptionPlan[] = [
     usdPrice: '$79',
     rubPrice: '6,600 ₽',
     unit: '/ month',
-    ctaLabel: 'Contact us',
+    ctaLabel: 'Subscribe',
     requestsPerDay: '2,500 requests / day',
     features: [
       'Access to Larp 1 and Larp 1 Coder',
@@ -74,7 +74,7 @@ const PLANS: SubscriptionPlan[] = [
     usdPrice: '$199',
     rubPrice: '16,600 ₽',
     unit: '/ month',
-    ctaLabel: 'Contact us',
+    ctaLabel: 'Subscribe',
     requestsPerDay: '10,000 requests / day',
     features: [
       'Access to Larp 1 and Larp 1 Coder',
@@ -150,10 +150,11 @@ export function PricingView() {
               </a>
             ) : (
               <a
-                href={`mailto:mindlarp.inbox@gmail.com?subject=${encodeURIComponent(`MindLarp ${plan.name} subscription`)}`}
+                href={`${CHAT_URL}/billing`}
                 className={plan.featured ? 'btn btn-solid w-full' : 'btn btn-ghost hero-ghost w-full'}
               >
                 {plan.ctaLabel}
+                <ArrowUpRight className="w-4 h-4" />
               </a>
             )}
           </div>
@@ -161,8 +162,7 @@ export function PricingView() {
       </section>
 
       <p className="text-xs text-[#9a9a9a] mb-12">
-        Paid-plan checkout is not yet enabled on this page. Contact MindLarp to arrange activation.
-        The applicable price and billing currency are confirmed before payment.
+        Payments are processed securely by RollyPay. Your plan is activated after payment confirmation.
       </p>
 
       <section className="glass-panel p-7 sm:p-8">
