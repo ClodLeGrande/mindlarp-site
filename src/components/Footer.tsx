@@ -47,8 +47,6 @@ export function Footer() {
               <Link href="/legal/ru/privacy" className="hover:text-white transition-colors w-fit">Политика конфиденциальности (RU)</Link>
               <Link href="/legal/en/offer" className="hover:text-white transition-colors w-fit">Public offer (EN)</Link>
               <Link href="/legal/en/privacy" className="hover:text-white transition-colors w-fit">Privacy policy (EN)</Link>
-              <a href="https://telegra.ph/PUBLICHNAYA-OFERTA-08-12-15" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors w-fit">Оригинал оферты (Telegraph)</a>
-              <a href="https://telegra.ph/POLITIKA-KONFIDENCIALNOSTI-08-12-99" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors w-fit">Оригинал политики (Telegraph)</a>
             </div>
           </div>
         </div>
