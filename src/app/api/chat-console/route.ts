@@ -56,15 +56,55 @@ async function authenticate(request: NextRequest) {
     cache: 'no-store',
   });
   if (!authResponse.ok) throw new Error('Session is invalid or expired.');
-  const authUser = (await authResponse.json()) as { id?: string; email?: string };
+  const authUser = (await authResponse.json()) as {
+    id?: string;
+    email?: string;
+    email_confirmed_at?: string | null;
+  };
   if (!authUser.id) throw new Error('Authenticated user was not found.');
 
-  const links = await dbRequest<Array<{ site_user_id: string; email: string }>>(
+  let links = await dbRequest<Array<{ site_user_id: string; email: string }>>(
     'public',
     `sso_identity_links?auth_user_id=eq.${encodeURIComponent(authUser.id)}&select=site_user_id,email&limit=1`,
   );
-  const siteUserId = links.data[0]?.site_user_id;
-  if (!siteUserId) throw new Error('MindLarp account link was not found.');
+  let siteUserId = links.data[0]?.site_user_id;
+
+  // Existing chat accounts can be linked once by an exact, verified email match.
+  // Never auto-link an unverified email or an ambiguous canonical account.
+  if (!siteUserId) {
+    const email = authUser.email?.trim().toLowerCase();
+    if (!email || !authUser.email_confirmed_at) {
+      throw new Error('Verify your email address before linking your MindLarp account.');
+    }
+
+    const candidates = await dbRequest<Array<{ id: string; email: string }>>(
+      'mindlarp',
+      `users?email=ilike.${encodeURIComponent(email)}&select=id,email&limit=2`,
+    );
+    if (candidates.data.length !== 1) {
+      throw new Error('No unique MindLarp account matches this verified email.');
+    }
+
+    const canonicalUser = candidates.data[0];
+    await dbRequest<unknown>('public', 'sso_identity_links', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify({
+        site_user_id: canonicalUser.id,
+        auth_user_id: authUser.id,
+        email,
+      }),
+    });
+
+    links = await dbRequest<Array<{ site_user_id: string; email: string }>>(
+      'public',
+      `sso_identity_links?auth_user_id=eq.${encodeURIComponent(authUser.id)}&select=site_user_id,email&limit=1`,
+    );
+    siteUserId = links.data[0]?.site_user_id;
+    if (siteUserId !== canonicalUser.id) {
+      throw new Error('This MindLarp account is already linked to another chat identity.');
+    }
+  }
 
   const users = await dbRequest<Array<{ id: string; email: string; billing: Record<string, unknown> | null }>>(
     'mindlarp',
