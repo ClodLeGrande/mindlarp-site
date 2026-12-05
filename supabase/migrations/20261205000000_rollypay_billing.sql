@@ -64,7 +64,7 @@ begin
       updated_at = v_now
   where id = v_order.id;
 
-  if p_status = 'paid' and not p_test then
+  if p_status = 'paid' and not p_test and v_order.status <> 'paid' then
     select case
       when billing->>'currentPeriodEnd' ~ '^\\d{4}-\\d{2}-\\d{2}T'
       then (billing->>'currentPeriodEnd')::timestamptz
