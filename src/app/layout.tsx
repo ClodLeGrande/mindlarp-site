@@ -5,6 +5,7 @@ import { AppearFallback } from '@/components/AppearFallback';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
 import { HeroVideo } from '@/components/HeroVideo';
+import { CookieConsent } from '@/components/CookieConsent';
 import './globals.css';
 
 const inter = Inter({
@@ -78,6 +79,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </div>
 
         <AppearFallback />
+        <CookieConsent />
       </body>
     </html>
   );
